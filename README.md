@@ -6,7 +6,7 @@
 ![License: MIT](https://img.shields.io/badge/Code%20License-MIT-blue.svg)
 ![Dataset: CC BY 4.0](https://img.shields.io/badge/Dataset%20License-CC%20BY%204.0-lightgrey.svg)
 
-An educational, reproducible, leakage-safe machine learning project built for the **CodeAlpha Machine Learning Internship (ML-01: Credit Scoring Model)**. The system estimates next-month credit card default risk using 19 historical financial and repayment attributes plus 24 stateless engineered features, excluding customer identifiers and demographic attributes from prediction, and serves results through a local 5-page **Streamlit** application.
+An educational, reproducible, leakage-safe machine learning project built for the **CodeAlpha Machine Learning Internship (ML-01: Credit Scoring Model)**. The system estimates next-month credit card default risk using 19 historical financial and repayment attributes plus 24 stateless engineered features, excluding customer identifiers and demographic attributes from prediction, and serves results through a local 6-page **Streamlit** application (**Credit Risk Studio**).
 
 > **Educational Disclaimer:** This project is built on historical **2005 Taiwanese credit card data (NT\$)** from a single bank. It is **not** a production lending engine, credit bureau score, or legally compliant underwriting tool, and its predictions must never be used to approve or reject real loans.
 
@@ -28,8 +28,8 @@ An educational, reproducible, leakage-safe machine learning project built for th
 - **Baseline & optimized model comparison:** Evaluated `DummyClassifier` (`most_frequent`, `prior`), `LogisticRegression`, `DecisionTreeClassifier`, and `RandomForestClassifier` (unweighted & `class_weight="balanced"`) with 5-fold train-only stratified CV and feature-set ablation (`raw_19`, `engineered_43`, `core_33`).
 - **Calibration check & threshold freezing:** Compared uncalibrated (`none_raw`), Platt (`sigmoid`), and `isotonic` calibration via 5-fold train-CV; selected validation F1-optimal threshold `t* = 0.29` (plus `2:1 / 3:1 / 5:1` hypothetical cost sensitivity context) before a single lock-guarded untouched test evaluation (`test_evaluation_lock.json`).
 - **Explainability & Responsible AI:** Permutation importance, grouped permutation importance (`8` families), entropy MDI, exact pure-NumPy Saabas tree-path decomposition (`max_additivity_error = 9.99e-16`), read-only demographic fairness audit with 95% Wilson CIs, 20-section Model Card, and Responsible Use Guide.
-- **Interactive Streamlit application (`app.py`):** 5 pages (`Overview`, `Credit Default Prediction`, `Model Information`, `Explainability`, `Responsible AI`) with strict zero-clipping input validation, SHA-256 verified artifact loading, synthetic non-personal presets, live Saabas explanations, and zero database/auth/PII storage.
-- **Automated QA & CI:** `63` Pytest tests, Ruff lint (`0` issues), Mypy static type checking (`0` issues across `62` files), and a GitHub Actions workflow (`.github/workflows/ci.yml`).
+- **Interactive Streamlit application (`app.py` — Credit Risk Studio):** 6 pages (`Overview`, `Credit Assessment` with a guided 5-tab workflow, `Model Insights` with a read-only threshold explorer, `Explainability`, `Fairness & Responsible AI`, and `About the Project`) built on a custom three-layer token design system ([docs/design_system.md](docs/design_system.md)), unified Matplotlib charts, strict zero-clipping input validation, SHA-256 verified artifact loading, synthetic non-personal presets, live Saabas explanations, and zero database/auth/PII storage.
+- **Automated QA & CI:** `64` Pytest tests, Ruff lint (`0` issues), Mypy static type checking (`0` issues across `64` files), and a GitHub Actions workflow (`.github/workflows/ci.yml`).
 
 ---
 
@@ -73,7 +73,7 @@ flowchart TD
     G --> H["Frozen Bundle (models/final/)<br/>+ SHA-256 + Lock File"]
     H --> I["One-Shot Untouched Test Eval<br/>(Phase 07, n = 4,500)"]
     H --> J["Explainability & Read-Only Fairness Audit<br/>(Phase 08, artifacts/explainability/, reports/)"]
-    H --> K["Streamlit App (app.py + src/app/)<br/>5 Pages, Strict Validation, No DB/PII Storage"]
+    H --> K["Streamlit App (app.py + src/app/)<br/>6 Pages (Credit Risk Studio), No DB/PII"]
     I --> K
     J --> K
 ```
@@ -140,7 +140,7 @@ See [reports/explainability/global_explainability.md](reports/explainability/glo
 
 ## Application Screenshots
 
-The 5-page Streamlit application (`Overview`, `Credit Default Prediction`, `Model Information`, `Explainability`, `Responsible AI`) runs locally and has been verified with Streamlit `AppTest` and live browser checks. *Static UI screenshot files are not yet committed; follow the capture list in [docs/demo_video_script.md](docs/demo_video_script.md) to add genuine screenshots alongside the demo video.*
+The 6-page **Credit Risk Studio** Streamlit application (`Overview`, `Credit Assessment`, `Model Insights`, `Explainability`, `Fairness & Responsible AI`, `About the Project`) runs locally and has been verified with Streamlit `AppTest` and live desktop (`1440×900`) and mobile (`390×844`) browser audits. *Static UI screenshot files are not yet committed; follow the capture list in [docs/demo_video_script.md](docs/demo_video_script.md) to add genuine screenshots alongside the demo video.*
 
 Verified synthetic non-personal preset outputs:
 - **Synthetic Example A — Active, On-Time Profile:** `6.59%` (`Class 0` — *Lower estimated default risk*)
@@ -201,8 +201,8 @@ pytest
 
 Latest local verification (Windows, Python `3.14.6`):
 - **`ruff check .`:** `All checks passed!` (`0` issues)
-- **`mypy src app.py tests`:** `Success: no issues found in 62 source files`
-- **`pytest --basetemp=.tmp\pytest`:** **`63 passed, 7 warnings`** (`1` sklearn `1.10` `FutureWarning` for preserved Phase 05 `LogisticRegression(C=1.0)` + `6` upstream Seaborn/Matplotlib deprecation warnings in Phase 03 plot tests).
+- **`mypy src app.py tests`:** `Success: no issues found in 64 source files`
+- **`pytest --basetemp=.tmp\pytest`:** **`64 passed, 7 warnings`** (`1` sklearn `1.10` `FutureWarning` for preserved Phase 05 `LogisticRegression(C=1.0)` + `6` upstream Seaborn/Matplotlib deprecation warnings in Phase 03 plot tests).
 
 ---
 
@@ -211,8 +211,8 @@ Latest local verification (Windows, Python `3.14.6`):
 ```text
 CodeAlpha_CreditScoringModel/
 ├── .github/workflows/ci.yml      # GitHub Actions CI (Ruff, Mypy, Pytest, structure & import checks)
-├── .streamlit/config.toml        # Light editorial theme & usage stats disabled
-├── app.py                        # Streamlit entry point (5 pages)
+├── .streamlit/config.toml        # Light archival theme & usage stats disabled
+├── app.py                        # Streamlit entry point (6-page Credit Risk Studio)
 ├── LICENSE                       # MIT License for code (dataset remains CC BY 4.0)
 ├── pyproject.toml                # Package metadata, Ruff, Mypy & Pytest config
 ├── requirements.txt              # Runtime & dev dependencies
@@ -234,7 +234,7 @@ CodeAlpha_CreditScoringModel/
 │   ├── experiments/              # Experiment tracking utilities
 │   ├── explainability/           # Permutation, grouped permutation & exact Saabas
 │   ├── fairness/                 # Read-only group fairness audit & Wilson CIs
-│   ├── app/                      # Streamlit config, loader, validation, inference & UI
+│   ├── app/                      # Design tokens, charts, loader, validation, inference & UI
 │   └── utils/                    # Joblib persistence helpers
 ├── models/
 │   ├── final/                    # Tracked frozen bundle (.joblib), schema, configs & test lock
@@ -243,8 +243,8 @@ CodeAlpha_CreditScoringModel/
 ├── artifacts/explainability/     # Tracked Phase 08 importance CSVs & Saabas validation JSON
 ├── visualizations/               # Phase 08 explainability (5) & fairness (7) PNGs
 ├── reports/                      # Phase 03–10 audit reports, metrics, figures & Model Card
-├── tests/                        # 63 offline & AppTest automated Pytest tests
-└── docs/                         # Guides, architecture, demo script, LinkedIn & submission docs
+├── tests/                        # 64 offline & AppTest automated Pytest tests
+└── docs/                         # Guides, design system, demo script, LinkedIn & submission docs
 ```
 
 ---

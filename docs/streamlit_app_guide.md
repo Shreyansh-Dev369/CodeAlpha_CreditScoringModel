@@ -24,13 +24,14 @@ By default Streamlit serves the local UI at `http://localhost:8501`.
 
 ---
 
-## 2. Navigation Pages
+## 2. Navigation Pages (Credit Risk Studio)
 
-1. **Overview:** Project objective, end-to-end Phase 01–08 workflow, frozen model metadata, dataset source/license, and headline limitations.
-2. **Credit Default Prediction:** Interactive 19-feature form (zero demographic inputs collected), optional synthetic non-personal presets, strict zero-clipping validation, probability bar vs. frozen threshold `t* = 0.29`, Phase 04 computed summaries, and exact Saabas local feature contributions.
-3. **Model Information:** Frozen Random Forest hyperparameters, validation vs. untouched test metrics (with 95% bootstrap CIs and `t = 0.50` reference), and Phase 07 ROC/PR/Confusion/Calibration figures.
-4. **Explainability:** Phase 08 validation-only grouped permutation importance, top 15 individual features (Permutation PR-AUC, ROC-AUC, Entropy MDI, Saabas), 4 global/local charts, honest `shap` availability note, and live explanation of the current session prediction.
-5. **Responsible AI:** Phase 08 read-only fairness audit findings (`SEX`, `EDUCATION`, `MARRIAGE`, `AGE_BAND`), proxy-bias discussion, appropriate vs. prohibited uses, and mandatory human-review caveats.
+1. **Overview:** Project objective, locked untouched test metric ledger, system specification table, 5-step modeling workflow, scope notices, and direct action button to launch Credit Assessment.
+2. **Credit Assessment:** Guided 5-tab workflow (`1. Credit profile`, `2. Repayment history`, `3. Statement balances`, `4. Previous payments`, `5. Review inputs`) for the 19 financial fields (zero demographic inputs), optional synthetic non-personal presets, strict zero-clipping validation, Analytical Risk Report with probability gauge vs. frozen `t* = 0.29`, derived financial indicators, and exact Saabas local feature contributions.
+3. **Model Insights:** Validation vs. untouched test table (95% bootstrap CIs and `t = 0.50` reference), interactive read-only validation threshold trade-off explorer, baseline-to-optimized dumbbell comparison chart, calibration check table, locked Phase 07 diagnostic curves, and frozen hyperparameters.
+4. **Explainability:** Phase 08 validation-only grouped permutation importance (`8` families), top 12 chart and top 15 table (Permutation PR-AUC, ROC-AUC, Entropy MDI, Saabas), anonymized validation case selector (`LC-01`–`LC-06`), honest `shap` availability note, and live explanation of the current session prediction.
+5. **Fairness & Responsible AI:** Unfavorable findings surfaced transparently (`EDUCATION`, `AGE_BAND`), disparity summary table, interactive subgroup attribute explorer with 95% Wilson CIs and small-sample flags, appropriate vs. prohibited uses, and metric glossary.
+6. **About the Project:** Provenance, privacy and artifact-security posture, MIT code / CC BY 4.0 dataset attribution, tech stack, and repository deliverables map.
 
 ---
 
