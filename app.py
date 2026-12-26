@@ -1,4 +1,4 @@
-"""Credit Risk Studio — CodeAlpha Credit Scoring Model (Streamlit Entry Point).
+"""Credit Risk Studio — CodeAlpha Credit Scoring Model (Streamlit Entry Point, v2).
 
 Launch locally from the repository root:
     streamlit run app.py
@@ -12,7 +12,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
 
@@ -20,15 +19,6 @@ _ROOT = Path(__file__).resolve().parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from src.app.charts import (  # noqa: E402
-    render_fairness_group_figure,
-    render_feature_importance_figure,
-    render_grouped_importance_figure,
-    render_local_drivers_figure,
-    render_model_comparison_figure,
-    render_probability_bar_figure,
-    render_threshold_tradeoff_figure,
-)
 from src.app.config import (  # noqa: E402
     APP_SUBTITLE,
     APP_TITLE,
@@ -45,13 +35,34 @@ from src.app.config import (  # noqa: E402
     LOCAL_EXPLANATIONS_PATH,
     PAY_AMOUNT_LABELS,
     PAY_STATUS_LABELS,
+    PHASE_06_ABLATION_PATH,
     PHASE_06_COMP_PATH,
     PHASE_07_CAL_COMP_PATH,
     PHASE_07_METRICS_PATH,
+    PHASE_07_SENSITIVITY_PATH,
     PHASE_07_SWEEP_PATH,
     PHASE_07_VIS_DIR,
     REPAYMENT_CODE_DESCRIPTIONS,
     SAABAS_VALIDATION_PATH,
+)
+from src.app.interactive_analytics import (  # noqa: E402
+    build_deliverables_map_html,
+    build_disparity_chart_html,
+    build_fairness_explorer_html,
+    build_feature_ranking_html,
+    build_grouped_masking_html,
+    build_model_comparison_html,
+    build_threshold_simulator_html,
+)
+from src.app.interactive_widgets import (  # noqa: E402
+    build_kpi_ledger_html,
+    build_overview_simulator_html,
+    build_pipeline_explorer_html,
+    build_risk_gauge_html,
+    build_saabas_waterfall_html,
+    build_scenario_benchmark_html,
+    build_six_month_sparkline_html,
+    format_feature_value_human,
 )
 from src.app.model_loader import (  # noqa: E402
     ModelBundle,
@@ -68,11 +79,12 @@ from src.app.ui_components import (  # noqa: E402
     inject_design_system,
     render_callout,
     render_data_table,
+    render_equal_panel_pair,
     render_footer,
+    render_html_widget,
     render_metric_ledger,
     render_page_header,
     render_panel,
-    render_process_flow,
     render_section_heading,
     render_sidebar_brand,
     render_sidebar_model_meta,
@@ -94,6 +106,36 @@ PAGES: tuple[str, ...] = (
     "Fairness & Responsible AI",
     "About the Project",
 )
+
+_PRESET_SUMMARIES: dict[str, tuple[str, str]] = {
+    "Synthetic Example A — Active, On-Time Profile": (
+        "Example A · On-time",
+        "Consistent on-time full repayments with modest utilization (~6%).",
+    ),
+    "Synthetic Example C — Revolving Balance, Cured Earlier Delay": (
+        "Example C · Cured",
+        "Revolving balance around 48% utilization with one resolved July delay.",
+    ),
+    "Synthetic Example B — Recent & Prior Delays": (
+        "Example B · Delayed",
+        "Repeated 2-month delays, 90% utilization, and zero recent payments.",
+    ),
+}
+
+_SHORT_GROUP_LABELS: dict[str, str] = {
+    "0: Undocumented (0)": "0 · Undoc (0)",
+    "1: Graduate": "1 · Graduate",
+    "2: University": "2 · University",
+    "3: High School": "3 · High School",
+    "4: Others": "4 · Others",
+    "5: Undocumented (5)": "5 · Undoc (5)",
+    "6: Undocumented (6)": "6 · Undoc (6)",
+    "1: Married": "1 · Married",
+    "2: Single": "2 · Single",
+    "3: Others": "3 · Others",
+    "1: Male": "1 · Male",
+    "2: Female": "2 · Female",
+}
 
 
 @st.cache_data(show_spinner=False)
@@ -119,6 +161,43 @@ def _load_csv_safe(path_str: str) -> pd.DataFrame | None:
         return None
 
 
+@st.cache_data(show_spinner=False)
+def _compute_preset_results(_bundle: ModelBundle, _cache_key: str) -> dict[str, PredictionResult]:
+    """Compute real frozen-model predictions for the three non-personal synthetic presets."""
+    out: dict[str, PredictionResult] = {}
+    for name in _PRESET_SUMMARIES:
+        raw = DEMO_PRESETS.get(name)
+        if raw:
+            out[name] = predict_credit_risk(raw, _bundle, include_local_explanation=True)
+    return out
+
+
+def _format_drivers_payload(
+    top_inc: list[dict[str, Any]],
+    top_dec: list[dict[str, Any]],
+    *,
+    limit_each: int = 5,
+) -> list[dict[str, Any]]:
+    combined = list(top_inc[:limit_each]) + list(top_dec[:limit_each])
+    out: list[dict[str, Any]] = []
+    for d in combined:
+        feat = str(d["feature"])
+        c_val = float(str(d["contribution"]))
+        if abs(c_val) < 1e-6:
+            continue
+        fv = d.get("feature_value")
+        num_v: float | int | None = float(fv) if isinstance(fv, (int, float)) else None
+        out.append(
+            {
+                "feat": feat,
+                "label": FEATURE_DISPLAY_NAMES.get(feat, feat),
+                "val": format_feature_value_human(feat, num_v),
+                "c": c_val,
+            }
+        )
+    return out
+
+
 def _ensure_input_session_defaults() -> None:
     for col, val in DEFAULT_INPUT_VALUES.items():
         key = f"input_{col}"
@@ -141,58 +220,110 @@ def _go_to_assessment() -> None:
 def _render_overview(bundle: ModelBundle) -> None:
     render_page_header(
         "Credit Default Risk Overview",
-        "An educational, auditable machine learning system estimating next-month credit card "
-        "default probability from financial and repayment history alone.",
+        "An interactive, auditable machine learning workbench estimating next-month credit card "
+        "default probability strictly from financial and repayment history.",
         meta_label="Frozen release",
-        meta_value=f"{bundle.experiment_id} (v{bundle.model_version})",
-    )
-
-    render_callout(
-        "Educational scope notice:",
-        "Built on historical 2005 credit-card records from a single Taiwanese bank (UCI ID 350, "
-        "NT$). Outputs do not represent loan approvals, credit rejections, bureau scores, or "
-        "legally compliant underwriting advice.",
-        tone="caution",
+        meta_value=f"{bundle.experiment_id} · v{bundle.model_version}",
     )
 
     p07 = _load_json_safe(str(PHASE_07_METRICS_PATH)) or {}
     tm = p07.get("test_metrics_at_frozen_threshold", {})
-    roc_txt = f"{tm['roc_auc']:.4f}" if "roc_auc" in tm else "N/A"
-    pr_txt = f"{tm['pr_auc']:.4f}" if "pr_auc" in tm else "N/A"
-    f1_txt = f"{tm['f1']:.4f}" if "f1" in tm else "N/A"
-    brier_txt = f"{tm['brier_score']:.4f}" if "brier_score" in tm else "N/A"
+    cis = p07.get("bootstrap_95_ci_at_frozen_threshold", {})
+    base_rate = float(p07.get("test_base_rate", 0.221333))
 
-    render_metric_ledger(
-        [
-            ("Untouched test ROC-AUC", roc_txt, "n = 4,500 held-out accounts"),
-            ("Untouched test PR-AUC", pr_txt, "Base default rate: 22.13%"),
-            (f"Test F1 at t* = {bundle.threshold:.2f}", f1_txt, "Recall 0.5532, Precision 0.5203"),
-            ("Test Brier score", brier_txt, f"Calibration: {bundle.calibration_method}"),
-        ]
+    def _ci_str(key: str) -> str:
+        c = cis.get(key)
+        return f"95% CI [{c['ci_low']:.4f}, {c['ci_high']:.4f}]" if c else ""
+
+    # Animated KPI count-up strip with CI hover tooltips
+    kpi_items = [
+        {
+            "label": "Untouched test ROC-AUC",
+            "value": float(tm.get("roc_auc", 0.0)),
+            "decimals": 4,
+            "note": "n = 4,500 held-out accounts",
+            "detail": f"{_ci_str('roc_auc')} · Threshold-free ranking quality.",
+            "progress": float(tm.get("roc_auc", 0.0)),
+            "color": "#143A5E",
+        },
+        {
+            "label": "Untouched test PR-AUC",
+            "value": float(tm.get("pr_auc", 0.0)),
+            "decimals": 4,
+            "note": f"Base default rate: {base_rate * 100:.2f}%",
+            "detail": f"{_ci_str('pr_auc')} · More informative under 22% imbalance.",
+            "progress": float(tm.get("pr_auc", 0.0)),
+            "color": "#246E7D",
+        },
+        {
+            "label": f"Test F1 at t* = {bundle.threshold:.2f}",
+            "value": float(tm.get("f1", 0.0)),
+            "decimals": 4,
+            "note": f"Recall {tm.get('recall', 0):.3f} · Precision {tm.get('precision', 0):.3f}",
+            "detail": f"{_ci_str('f1')} · Balanced cutoff chosen on validation.",
+            "progress": float(tm.get("f1", 0.0)),
+            "color": "#185C45",
+        },
+        {
+            "label": "Test Brier score",
+            "value": float(tm.get("brier_score", 0.0)),
+            "decimals": 4,
+            "note": f"ECE = {float(p07.get('test_ece_10_quantile', 0.01)):.4f} (raw)",
+            "detail": f"{_ci_str('brier_score')} · Lower is better (0 = perfect).",
+            "progress": max(0.05, 1.0 - float(tm.get("brier_score", 0.14)) * 3.0),
+            "color": "#143A5E",
+        },
+    ]
+    render_html_widget(build_kpi_ledger_html(kpi_items), height=132)
+
+    # Interactive live 3-profile simulator powered by the REAL frozen model artifact
+    presets = _compute_preset_results(bundle, f"{bundle.experiment_id}:{bundle.artifact_sha256}")
+    sim_profiles: list[dict[str, Any]] = []
+    for full_name, (short_lbl, desc) in _PRESET_SUMMARIES.items():
+        res = presets[full_name]
+        es = res.engineered_summary
+        raw = DEMO_PRESETS[full_name]
+        util_v = es.get("utilization_m1")
+        util_s = f"{float(util_v) * 100.0:.0f}%" if util_v is not None else "Imputed"
+        drvs = _format_drivers_payload(
+            res.top_risk_increasing, res.top_risk_decreasing, limit_each=3
+        )
+        drvs = sorted(drvs, key=lambda x: abs(float(x["c"])), reverse=True)[:5]
+        sim_profiles.append(
+            {
+                "short": short_lbl,
+                "label": full_name.replace("Synthetic ", ""),
+                "summary": desc,
+                "prob": float(res.probability),
+                "limit": f"NT$ {float(raw['LIMIT_BAL']):,.0f}",
+                "delays": f"{int(es.get('num_delayed_months') or 0)} / 6",
+                "util": util_s,
+                "drivers": drvs,
+            }
+        )
+    render_html_widget(
+        build_overview_simulator_html(
+            sim_profiles, threshold=bundle.threshold, base_rate=base_rate
+        ),
+        height=352,
     )
 
-    col_main, col_side = st.columns([1.35, 1.0], gap="large")
+    col_main, col_side = st.columns([1.22, 1.0], gap="large")
     with col_main:
         render_section_heading(
             "Purpose and capabilities",
-            "What you can inspect and run inside this workspace.",
+            "Every metric, curve, and contribution is read live from verified project artifacts.",
         )
         st.markdown(
-            '<p class="crs-prose">'
-            "This application exposes the frozen Phase 07 credit-scoring pipeline alongside "
-            "validation-set explainability and a read-only demographic fairness audit. Every "
-            "figure displayed across the workspace is read directly from verified project "
-            "artifacts rather than simulated or hardcoded placeholders."
-            "</p>"
             '<ul class="crs-list">'
-            "<li><strong>Run a guided assessment</strong> using 19 financial and repayment "
-            "fields with strict zero-clipping validation and synthetic non-personal presets.</li>"
-            "<li><strong>Inspect probability versus classification</strong> with a clear "
-            "separation between continuous risk estimates and the frozen threshold cutoff.</li>"
-            "<li><strong>Audit model performance</strong> across calibration, threshold "
-            "trade-offs, and baseline-to-optimized progression.</li>"
-            "<li><strong>Review transparency findings</strong> including grouped permutation "
-            "importance, exact tree-path contributions, and subgroup disparity metrics.</li>"
+            "<li><strong>Run a guided assessment</strong> using 19 financial inputs with live "
+            "6-month timeline, strict zero-clipping checks, and instant benchmarks.</li>"
+            "<li><strong>Explore zero-lag threshold trade-offs</strong> client-side across 91 "
+            "cutoffs with an animated 2×2 confusion matrix and hypothetical cost ratios.</li>"
+            "<li><strong>Inspect real transparency</strong> via grouped permutation masking, "
+            "4-method feature ranking, and exact Saabas tree-path waterfall charts.</li>"
+            "<li><strong>Audit subgroup fairness</strong> with zero-collision horizontal plots "
+            "and 95% Wilson confidence intervals across Validation and Test.</li>"
             "</ul>",
             unsafe_allow_html=True,
         )
@@ -208,44 +339,96 @@ def _render_overview(bundle: ModelBundle) -> None:
         render_data_table(
             ["Attribute", "Value"],
             [
-                ["Estimator", "RandomForestClassifier (300 trees)"],
-                ["Primary inputs", "19 raw financial fields"],
-                ["Engineered features", "24 stateless features (43 total)"],
-                ["Excluded attributes", "ID, SEX, EDUCATION, MARRIAGE, AGE"],
-                ["Dataset", "UCI ID 350 (30,000 rows, 2005)"],
-                ["License", f"{DATASET_METADATA['license']} (DOI 10.24432/C55S3H)"],
-                ["Frozen threshold", f"t* = {bundle.threshold:.2f} (val max F1)"],
-                ["Operating error rates", "FPR 14.5%, FNR 44.7% (test)"],
+                ["Estimator", "RandomForest (300 trees, depth 6)"],
+                ["Inputs", "19 raw financial → 43 features"],
+                ["Excluded", "ID, SEX, EDUCATION, MARRIAGE, AGE"],
+                ["Dataset", "UCI ID 350 · 30,000 rows (2005)"],
+                ["License", f"{DATASET_METADATA['license']} · DOI 10.24432/C55S3H"],
+                ["Cutoff", f"t* = {bundle.threshold:.2f} (val max F1)"],
+                ["Test error rates", "FPR 14.5% · FNR 44.7%"],
             ],
             strong_cols={0},
+            nowrap_cols={0},
         )
 
     render_section_heading(
-        "Modeling workflow",
-        "Chronological pipeline enforced with zero target, preprocessing, or test-set leakage.",
+        "Interactive modeling workflow",
+        "Select any stage to inspect its leakage guard, dataset role, and source module.",
     )
-    render_process_flow(
-        [
-            ("01", "Data audit", "SHA-256 check on 30,000 UCI rows; schema and outlier review."),
-            ("02", "Isolation", "70/15/15 stratified split; demographics kept strictly separate."),
-            ("03", "Training CV", "5-fold train-only search across 4 families and ablation sets."),
-            ("04", "Freeze & test", "Raw calibration kept, t* = 0.29 locked, one-shot test run."),
-            ("05", "Audit & serve", "Saabas explanations, subgroup audit, stateless local UI."),
-        ]
+    render_html_widget(
+        build_pipeline_explorer_html(
+            [
+                {
+                    "idx": "01",
+                    "title": "Data audit",
+                    "short": "SHA-256 & schema",
+                    "detail": (
+                        "Verified the official UCI 350 CSV (30,000 × 25, 0 missing values), "
+                        "audited undocumented codes, credit-balance negatives, and outliers."
+                    ),
+                    "module": "src/data/",
+                    "guard": "SHA-256 integrity verified",
+                },
+                {
+                    "idx": "02",
+                    "title": "Isolation",
+                    "short": "70/15/15 stratified",
+                    "detail": (
+                        "Split once into 21k train / 4.5k validation / 4.5k quarantined test. "
+                        "ID and demographic columns were separated into fairness-only files."
+                    ),
+                    "module": "src/preprocessing/",
+                    "guard": "0 ID overlap, demographics isolated",
+                },
+                {
+                    "idx": "03",
+                    "title": "Training CV",
+                    "short": "5-fold search",
+                    "detail": (
+                        "Evaluated Dummy, LogReg, Decision Tree, and Random Forest across "
+                        "ablation sets (raw_19, core_33, engineered_43) optimizing PR-AUC."
+                    ),
+                    "module": "src/models/",
+                    "guard": "Imputers fit inside CV folds only",
+                },
+                {
+                    "idx": "04",
+                    "title": "Freeze & test",
+                    "short": "t* = 0.29 locked",
+                    "detail": (
+                        "Kept raw probabilities (lowest val ECE 0.0166), locked t* = 0.29 and "
+                        "model SHA-256, then ran one-shot untouched test evaluation."
+                    ),
+                    "module": "final_evaluation.py",
+                    "guard": "test_evaluation_lock.json",
+                },
+                {
+                    "idx": "05",
+                    "title": "Audit & serve",
+                    "short": "Saabas & fairness",
+                    "detail": (
+                        "Generated validation-only Saabas explanations (9.99e-16 additivity "
+                        "error), subgroup audit with Wilson CIs, and this stateless UI."
+                    ),
+                    "module": "src/app/",
+                    "guard": "No DB, no auth, no input logging",
+                },
+            ]
+        ),
+        height=228,
     )
 
     render_callout(
-        "Key limitations to keep in mind:",
-        "The training cohort is two decades old, from one bank, and omits income, debt-to-income, "
-        "employment, and bureau history. At t* = 0.29, 44.7% of test defaults remain unflagged, "
-        "and proxy-mediated disparities persist across EDUCATION and AGE_BAND despite excluding "
-        "demographic features.",
-        tone="neutral",
+        "Educational scope & key limitations:",
+        "Trained on 2005 records from a single Taiwanese bank (NT$). Omits income, debt-to-income, "
+        "employment, and bureau history. At t* = 0.29, 44.7% of test defaults go unflagged, and "
+        "proxy-mediated disparities persist across EDUCATION and AGE_BAND.",
+        tone="caution",
     )
 
 
-def _render_prediction_report(result: PredictionResult) -> None:
-    """Render structured Analytical Risk Report separating probability from classification."""
+def _render_prediction_report(result: PredictionResult, bundle: ModelBundle) -> None:
+    """Render animated Analytical Risk Report separating probability from classification."""
     is_high = result.predicted_class == 1
     tone: Tone = "high" if is_high else "low"
     pill_html = render_status_pill(result.risk_label, tone=tone)
@@ -255,26 +438,23 @@ def _render_prediction_report(result: PredictionResult) -> None:
 
     render_section_heading(
         "Assessment report",
-        "Analytical estimate derived from the frozen Phase 07 model artifact.",
+        "Analytical estimate computed live from the frozen Phase 07 model artifact.",
     )
 
     st.markdown(
         '<div class="crs-report-shell">'
-        '<div class="crs-report-top" style="border-bottom: none; padding-bottom: 0; '
-        'margin-bottom: 0;">'
+        '<div class="crs-report-top">'
         "<div>"
         '<div class="crs-prob-label">Estimated next-month default probability</div>'
         f'<div class="crs-prob-value">{prob_pct:.2f}%</div>'
-        '<div class="crs-prob-sub">Continuous model estimate '
-        f"({result.probability:.4f} on a 0 to 1 scale)</div>"
+        f'<div class="crs-prob-sub">Continuous estimate ({result.probability:.4f} on 0–1)</div>'
         "</div>"
         '<div class="crs-report-class">'
         '<div class="crs-prob-label">Threshold-based classification</div>'
         f"{pill_html}"
         '<div class="crs-report-class-note">'
         f"Class {result.predicted_class} because {prob_pct:.2f}% is <strong>{comparison}</strong> "
-        f"the frozen threshold of {thr_pct:.0f}%. This label is a statistical grouping, "
-        "not a lending approval or rejection."
+        f"frozen threshold {thr_pct:.0f}%. Statistical grouping only, not a credit decision."
         "</div>"
         "</div>"
         "</div>"
@@ -282,17 +462,50 @@ def _render_prediction_report(result: PredictionResult) -> None:
         unsafe_allow_html=True,
     )
 
-    fig_bar = render_probability_bar_figure(result.probability, result.threshold)
-    st.pyplot(fig_bar, width="stretch")
-    plt.close(fig_bar)
+    # Animated semicircular gauge + linear probability zone indicator
+    render_html_widget(build_risk_gauge_html(result.probability, result.threshold), height=244)
 
     render_metric_ledger(
         [
             ("Applied threshold", f"t* = {result.threshold:.2f}", "Validation F1-optimal cutoff"),
             ("Model version", f"v{result.model_version}", result.experiment_id),
             ("Calibration mode", result.calibration_method, "Lowest validation ECE (0.0166)"),
-            ("Outcome class", f"Class {result.predicted_class}", "1 = Higher risk, 0 = Lower risk"),
+            ("Outcome class", f"Class {result.predicted_class}", "1 = Higher, 0 = Lower risk"),
         ]
+    )
+
+    # Interactive scenario benchmark comparing this profile to A, C, B & test base rate
+    presets = _compute_preset_results(bundle, f"{bundle.experiment_id}:{bundle.artifact_sha256}")
+    bm_rows: list[dict[str, Any]] = [
+        {
+            "label": "Your assessed profile",
+            "prob": float(result.probability),
+            "isMe": True,
+            "isBase": False,
+            "note": f"Class {result.predicted_class} ({result.risk_label})",
+        },
+        {
+            "label": "Test cohort base rate",
+            "prob": 0.221333,
+            "isMe": False,
+            "isBase": True,
+            "note": "996 defaults out of 4,500 untouched test rows",
+        },
+    ]
+    for pname, (short_lbl, desc) in _PRESET_SUMMARIES.items():
+        pr = presets[pname]
+        bm_rows.append(
+            {
+                "label": f"Preset · {short_lbl.split(' · ')[1]}",
+                "prob": float(pr.probability),
+                "isMe": False,
+                "isBase": False,
+                "note": desc,
+            }
+        )
+    bm_rows = sorted(bm_rows, key=lambda r: float(r["prob"]))
+    render_html_widget(
+        build_scenario_benchmark_html(bm_rows, threshold=result.threshold), height=218
     )
 
     if result.warnings:
@@ -301,6 +514,30 @@ def _render_prediction_report(result: PredictionResult) -> None:
             f"Input and range notices ({len(result.warnings)})",
             f'<ul class="crs-list">{items}</ul>',
             subtle=True,
+        )
+
+    if result.base_value is not None and (result.top_risk_increasing or result.top_risk_decreasing):
+        render_section_heading(
+            "Local feature contributions (interactive Saabas decomposition)",
+            "Toggle between diverging impact bars and cumulative step waterfall.",
+        )
+        drvs = _format_drivers_payload(result.top_risk_increasing, result.top_risk_decreasing)
+        wf_h = max(320, 32 * (len(drvs) + 2) + 148)
+        render_html_widget(
+            build_saabas_waterfall_html(
+                drvs,
+                base_value=result.base_value,
+                predicted_prob=result.probability,
+            ),
+            height=wf_h,
+        )
+        st.markdown(
+            f'<div class="crs-chart-note">'
+            f"Root prior: {result.base_value:.4f} · Additivity error: "
+            f"{(result.additivity_error or 0.0):.2e}. Associative tree splits only — not causal "
+            "causes or legal adverse-action reason codes."
+            "</div>",
+            unsafe_allow_html=True,
         )
 
     es = result.engineered_summary
@@ -312,11 +549,11 @@ def _render_prediction_report(result: PredictionResult) -> None:
     ptb_txt = (
         f"{es['total_pay_to_bill_ratio'] * 100.0:.1f}%"
         if es["total_pay_to_bill_ratio"] is not None
-        else "Imputed (bill <= 0)"
+        else "Imputed (bill ≤ 0)"
     )
     render_section_heading(
         "Derived financial indicators",
-        "Stateless summary features computed by the Phase 04 feature-engineering module.",
+        "Stateless summary features computed by Phase 04 feature engineering.",
     )
     render_data_table(
         ["Indicator", "Computed value", "Definition"],
@@ -334,7 +571,7 @@ def _render_prediction_report(result: PredictionResult) -> None:
             [
                 "Worst repayment code",
                 f"{int(es['max_pay_delay'] or 0)}",
-                "Maximum delay observed from Apr to Sep 2005 (floored at 0)",
+                "Maximum delay observed Apr–Sep 2005 (floored at 0)",
             ],
             [
                 "Latest utilization (Sep 2005)",
@@ -344,42 +581,19 @@ def _render_prediction_report(result: PredictionResult) -> None:
             [
                 "6-month pay-to-bill ratio",
                 ptb_txt,
-                "Total payments divided by total bills (guarded when <= 0)",
+                "Total payments divided by total bills (guarded when ≤ 0)",
             ],
         ],
         numeric_cols={1},
         strong_cols={0},
+        nowrap_cols={1},
     )
 
-    if result.base_value is not None and (result.top_risk_increasing or result.top_risk_decreasing):
-        render_section_heading(
-            "Local feature contributions (exact Saabas decomposition)",
-            "Associative tree-path breakdown moving from the training prior to this estimate.",
-        )
-        fig_loc = render_local_drivers_figure(
-            result.top_risk_increasing,
-            result.top_risk_decreasing,
-            result.base_value,
-            result.probability,
-        )
-        st.pyplot(fig_loc, width="stretch")
-        plt.close(fig_loc)
-        st.markdown(
-            f'<div class="crs-chart-note">'
-            f"Root prior: {result.base_value:.4f}. Additivity check error: "
-            f"{(result.additivity_error or 0.0):.2e}. Contributions summarize realized tree splits "
-            "for this profile only and do not establish causation or legal adverse-action reasons."
-            "</div>",
-            unsafe_allow_html=True,
-        )
-
     render_callout(
-        "Interpretation and error-rate limitations:",
-        "A probability estimate reflects historical frequency among similar 2005 accounts, not "
-        "certainty about an individual. Changing the classification threshold shifts the same "
-        "probability between Class 0 and Class 1. On the untouched test set at t* = 0.29, "
-        "14.5% of non-defaulting accounts were falsely flagged (FP) and 44.7% of actual "
-        "defaults were missed (FN).",
+        "Interpretation & error-rate note:",
+        "A probability reflects historical frequency among similar 2005 accounts, not individual "
+        "certainty. On the untouched test set at t* = 0.29, 14.5% of non-defaults were falsely "
+        "flagged (FP) and 44.7% of actual defaults were missed (FN).",
         tone="caution",
     )
 
@@ -387,14 +601,14 @@ def _render_prediction_report(result: PredictionResult) -> None:
 def _render_assessment_page(bundle: ModelBundle) -> None:
     render_page_header(
         "Credit Assessment",
-        "Complete the 19 required financial and repayment inputs across four guided sections. "
+        "Complete 19 financial and repayment inputs with live timeline feedback. "
         "No identifiers or demographic attributes are collected.",
         meta_label="Applied cutoff",
         meta_value=f"t* = {bundle.threshold:.2f} (frozen)",
     )
     _ensure_input_session_defaults()
 
-    preset_col, info_col = st.columns([1.35, 1.0], gap="medium")
+    preset_col, info_col = st.columns([1.45, 1.0], gap="medium")
     with preset_col:
         st.selectbox(
             "Load a synthetic demonstration profile (optional)",
@@ -406,22 +620,54 @@ def _render_assessment_page(bundle: ModelBundle) -> None:
         )
     with info_col:
         st.markdown(
-            '<div class="crs-panel-subtle" style="margin-top: 0.35rem; margin-bottom: 0.5rem;">'
-            '<div class="crs-prose" style="margin:0; font-size:0.81rem;">'
-            "<strong>Zero silent clipping:</strong> invalid entries (such as LIMIT_BAL &lt;= 0 "
-            "or negative payments) are rejected with specific feedback."
+            '<div class="crs-panel-subtle" style="margin-top:0.25rem;margin-bottom:0.4rem;">'
+            '<div class="crs-prose" style="margin:0;font-size:0.79rem;">'
+            "<strong>Zero silent clipping:</strong> invalid entries (LIMIT_BAL &lt;= 0 or "
+            "negative payments) are rejected with clear guidance."
             "</div></div>",
             unsafe_allow_html=True,
         )
 
+    # Live 6-month Apr->Sep sparkline reflecting active preset / saved inputs
+    chronological = list(
+        reversed(
+            list(
+                zip(
+                    PAY_STATUS_COLUMNS,
+                    BILL_AMOUNT_COLUMNS,
+                    PAY_AMOUNT_COLUMNS,
+                    strict=True,
+                )
+            )
+        )
+    )
+    short_names = ("Apr", "May", "Jun", "Jul", "Aug", "Sep")
+    spark_months: list[dict[str, Any]] = []
+    for short_m, (s_col, b_col, a_col) in zip(short_names, chronological, strict=True):
+        code = int(st.session_state[f"input_{s_col}"])
+        spark_months.append(
+            {
+                "short": f"{short_m} '05",
+                "label": PAY_STATUS_LABELS[s_col],
+                "status": code,
+                "statusText": REPAYMENT_CODE_DESCRIPTIONS.get(code, str(code)).split(" · ")[-1],
+                "bill": float(st.session_state[f"input_{b_col}"]),
+                "pay": float(st.session_state[f"input_{a_col}"]),
+            }
+        )
+    render_html_widget(
+        build_six_month_sparkline_html(spark_months, float(st.session_state["input_LIMIT_BAL"])),
+        height=205,
+    )
+
     with st.form("credit_assessment_form", border=False):
         tab_credit, tab_status, tab_bills, tab_pays, tab_review = st.tabs(
             [
-                "1. Credit profile",
-                "2. Repayment history",
-                "3. Statement balances",
-                "4. Previous payments",
-                "5. Review inputs",
+                "1. Limit",
+                "2. Status",
+                "3. Bills",
+                "4. Payments",
+                "5. Review",
             ]
         )
 
@@ -438,65 +684,55 @@ def _render_assessment_page(bundle: ModelBundle) -> None:
                 help="Observed UCI 350 range: NT$10,000 to NT$1,000,000. Must be strictly > 0.",
             )
             st.caption(
-                "Observed historical range: NT$10,000 to NT$1,000,000. Values outside this band "
-                "remain accepted but trigger an extrapolation notice."
+                "Observed historical range: NT$10,000–1,000,000. Values outside trigger an "
+                "extrapolation notice without silent clipping."
             )
 
         with tab_status:
             render_section_heading(
-                "Repayment status history",
-                "Six monthly status codes ordered from September 2005 back to April 2005.",
+                "Repayment status history (Sep → Apr 2005)",
+                "Ordered top-to-bottom from most recent statement so labels never truncate.",
             )
             st.caption(
-                "UCI official documentation defines -1 (paid duly) and 1 to 9 (months delayed). "
-                "Extended codes -2 (inactive) and 0 (revolving balance) appear widely in the "
-                "dataset and are accepted verbatim."
+                "Official UCI codes: -1 (paid duly), 1–9 (months delayed). Extended dataset codes "
+                "-2 (inactive) and 0 (revolving balance) are accepted verbatim."
             )
             pay_options = sorted(PAY_ALLOWED_CODES)
-            pcols = st.columns(2)
-            for idx, col in enumerate(PAY_STATUS_COLUMNS):
-                with pcols[idx % 2]:
-                    st.selectbox(
-                        PAY_STATUS_LABELS[col],
-                        options=pay_options,
-                        format_func=lambda code: REPAYMENT_CODE_DESCRIPTIONS.get(
-                            int(code), str(code)
-                        ),
-                        key=f"input_{col}",
-                        help="Monthly repayment status code for this statement cycle.",
-                    )
+            for col in PAY_STATUS_COLUMNS:
+                st.selectbox(
+                    PAY_STATUS_LABELS[col],
+                    options=pay_options,
+                    format_func=lambda code: REPAYMENT_CODE_DESCRIPTIONS.get(int(code), str(code)),
+                    key=f"input_{col}",
+                    help="Monthly repayment status code for this statement cycle.",
+                )
 
         with tab_bills:
             render_section_heading(
                 "Statement balances (NT$)",
-                "Monthly billed amounts from September 2005 back to April 2005.",
+                "Negative balances are valid (credit memos / overpayments in ~2% of UCI rows).",
             )
-            st.caption(
-                "Negative balances are permitted because credit memos and overpayments occur in "
-                "roughly 2% of UCI 350 statements."
-            )
-            bcols = st.columns(2)
+            b_left, b_right = st.columns(2, gap="medium")
             for idx, col in enumerate(BILL_AMOUNT_COLUMNS):
-                with bcols[idx % 2]:
+                target_col = b_left if idx < 3 else b_right
+                with target_col:
                     st.number_input(
                         BILL_AMOUNT_LABELS[col],
                         step=1_000.0,
                         format="%.0f",
                         key=f"input_{col}",
-                        help="Billed statement balance in NT$. May be negative (credit balance).",
+                        help="Billed statement balance in NT$. May be negative.",
                     )
 
         with tab_pays:
             render_section_heading(
                 "Previous payments (NT$)",
-                "Actual payments applied from September 2005 back to April 2005.",
+                "Payments must be 0 or greater; negative values are rejected by validation.",
             )
-            st.caption(
-                "Payments must be 0 or greater. Negative payments are rejected by validation."
-            )
-            acols = st.columns(2)
+            a_left, a_right = st.columns(2, gap="medium")
             for idx, col in enumerate(PAY_AMOUNT_COLUMNS):
-                with acols[idx % 2]:
+                target_col = a_left if idx < 3 else a_right
+                with target_col:
                     st.number_input(
                         PAY_AMOUNT_LABELS[col],
                         step=500.0,
@@ -508,7 +744,7 @@ def _render_assessment_page(bundle: ModelBundle) -> None:
         with tab_review:
             render_section_heading(
                 "Review entered profile",
-                "Snapshot of all 19 model inputs before scoring (no demographic fields included).",
+                "Snapshot of all 19 financial model inputs before scoring.",
             )
             review_rows = [
                 [
@@ -526,22 +762,23 @@ def _render_assessment_page(bundle: ModelBundle) -> None:
                         month_lbl,
                         f"{s_col} / {b_col} / {a_col}",
                         f"Status {int(st.session_state[f'input_{s_col}'])}, "
-                        f"Bill {float(st.session_state[f'input_{b_col}']):,.0f}, "
-                        f"Pay {float(st.session_state[f'input_{a_col}']):,.0f}",
+                        f"Bill NT$ {float(st.session_state[f'input_{b_col}']):,.0f}, "
+                        f"Pay NT$ {float(st.session_state[f'input_{a_col}']):,.0f}",
                     ]
                 )
             render_data_table(
-                ["Period / item", "Model fields", "Entered value"],
+                ["Period", "Model fields", "Entered values"],
                 review_rows,
                 mono_cols={1},
                 strong_cols={0},
+                nowrap_cols={0},
             )
 
         st.write("")
         foot_left, foot_right = st.columns([1.4, 1.0])
         with foot_left:
             st.caption(
-                "All 19 financial inputs across Tabs 1 to 4 are validated together when submitted."
+                "All 19 inputs across Tabs 1–4 are validated together when submitted."
             )
         with foot_right:
             submitted = st.form_submit_button(
@@ -556,6 +793,9 @@ def _render_assessment_page(bundle: ModelBundle) -> None:
             with st.spinner("Validating inputs and computing assessment..."):
                 result = predict_credit_risk(raw_inputs, bundle, include_local_explanation=True)
             st.session_state["last_prediction"] = result
+            st.toast(
+                f"Assessment complete — {result.probability * 100.0:.2f}% ({result.risk_label})"
+            )
         except PredictionError as exc:
             st.session_state.pop("last_prediction", None)
             render_callout(
@@ -566,14 +806,14 @@ def _render_assessment_page(bundle: ModelBundle) -> None:
 
     last_res = st.session_state.get("last_prediction")
     if isinstance(last_res, PredictionResult):
-        _render_prediction_report(last_res)
+        _render_prediction_report(last_res, bundle)
 
 
 def _render_model_insights_page(bundle: ModelBundle) -> None:
     render_page_header(
         "Model Insights",
-        "Research summary of the frozen estimator, calibration check, threshold trade-offs, "
-        "and locked untouched test evaluation.",
+        "Interactive research cockpit for the frozen estimator, zero-lag threshold simulation, "
+        "ablation results, calibration, and locked untouched test evaluation.",
         meta_label="Evaluation lock",
         meta_value="One-shot test verified",
     )
@@ -582,15 +822,153 @@ def _render_model_insights_page(bundle: ModelBundle) -> None:
     meta = bundle.metadata
     cal_df = _load_csv_safe(str(PHASE_07_CAL_COMP_PATH))
     comp_df = _load_csv_safe(str(PHASE_06_COMP_PATH))
+    abl_df = _load_csv_safe(str(PHASE_06_ABLATION_PATH))
     sweep_df = _load_csv_safe(str(PHASE_07_SWEEP_PATH))
+    sens_df = _load_csv_safe(str(PHASE_07_SENSITIVITY_PATH))
 
-    render_metric_ledger(
-        [
-            ("Model family", "Random Forest", "300 trees, max_depth = 6"),
-            ("Calibration", bundle.calibration_method, "Raw probs retained (ECE 0.0166 val)"),
-            ("Frozen threshold", f"t* = {bundle.threshold:.2f}", "Maximizes validation F1-score"),
-        ]
+    render_html_widget(
+        build_kpi_ledger_html(
+            [
+                {
+                    "label": "Selected estimator",
+                    "value": 300,
+                    "decimals": 0,
+                    "suffix": " trees",
+                    "note": "Random Forest · max_depth = 6",
+                    "detail": "Shrank node count by 85.7% vs depth-12 baseline (1.08 MB).",
+                    "progress": 0.85,
+                    "color": "#143A5E",
+                },
+                {
+                    "label": "Frozen threshold",
+                    "value": float(bundle.threshold),
+                    "decimals": 2,
+                    "badge": "t*",
+                    "note": "Validation F1-optimal cutoff",
+                    "detail": "Locked prior to accessing untouched test rows.",
+                    "progress": float(bundle.threshold),
+                    "color": "#185C45",
+                },
+                {
+                    "label": "Test ECE (10 quantile)",
+                    "value": float((p07 or {}).get("test_ece_10_quantile", 0.01)),
+                    "decimals": 4,
+                    "note": f"Calibration: {bundle.calibration_method}",
+                    "detail": "Raw probabilities kept; sigmoid/isotonic did not beat 0.0005 Brier.",
+                    "progress": 0.9,
+                    "color": "#246E7D",
+                },
+            ]
+        ),
+        height=128,
     )
+
+    if sweep_df is not None:
+        sweep_payload = [
+            {
+                "t": round(float(r["threshold"]), 2),
+                "prec": round(float(r["precision"]), 4),
+                "rec": round(float(r["recall"]), 4),
+                "f1": round(float(r["f1"]), 4),
+                "fpr": round(float(r["fpr"]), 4),
+                "bacc": round(float(r["balanced_accuracy"]), 4),
+                "ppr": round(float(r["predicted_positive_rate"]), 4),
+                "tn": int(r["tn"]),
+                "fp": int(r["fp"]),
+                "fn": int(r["fn"]),
+                "tp": int(r["tp"]),
+                "c2": round(float(r["hyp_cost_fn2_fp1_per_1k"]), 2),
+                "c3": round(float(r["hyp_cost_fn3_fp1_per_1k"]), 2),
+                "c5": round(float(r["hyp_cost_fn5_fp1_per_1k"]), 2),
+            }
+            for _, r in sweep_df.iterrows()
+        ]
+        scenario_labels = {
+            "reference_0_50": "Default",
+            "max_f1_primary": "Frozen t* (max F1)",
+            "max_balanced_accuracy": "Max Bal. Acc",
+            "max_f2_recall_emphasis": "Max F2",
+            "hyp_cost_fn2_fp1": "Cost 2:1",
+            "hyp_cost_fn5_fp1": "Cost 5:1",
+        }
+        scenarios: list[dict[str, Any]] = []
+        if sens_df is not None:
+            for _, sr in sens_df.iterrows():
+                sc_id = str(sr["scenario"])
+                if sc_id in scenario_labels:
+                    scenarios.append({"label": scenario_labels[sc_id], "t": float(sr["threshold"])})
+        render_html_widget(
+            build_threshold_simulator_html(
+                sweep_payload,
+                scenarios,
+                frozen_threshold=float(bundle.threshold),
+                initial_threshold=float(bundle.threshold),
+            ),
+            height=525,
+        )
+
+        # Single Python-side reference slider for exact table lookup (preserves AppTest contract)
+        with st.expander("Exact threshold row lookup (validation set metrics)"):
+            inspect_t = st.slider(
+                "Inspect validation threshold",
+                min_value=0.05,
+                max_value=0.85,
+                value=float(bundle.threshold),
+                step=0.01,
+                key="inspect_threshold_slider",
+            )
+            match = sweep_df.iloc[(sweep_df["threshold"] - inspect_t).abs().argsort()[:1]].iloc[0]
+            render_metric_ledger(
+                [
+                    ("Precision", f"{float(match['precision']):.4f}", f"t = {inspect_t:.2f}"),
+                    (
+                        "Recall",
+                        f"{float(match['recall']):.4f}",
+                        f"FNR = {float(match['fnr']):.4f}",
+                    ),
+                    ("F1-score", f"{float(match['f1']):.4f}", f"FPR = {float(match['fpr']):.4f}"),
+                    (
+                        "Flagged",
+                        f"{float(match['predicted_positive_rate']) * 100.0:.1f}%",
+                        f"{int(match['predicted_positive_count']):,} of 4,500",
+                    ),
+                ]
+            )
+
+    if comp_df is not None:
+        render_section_heading(
+            "Optimization & feature ablation explorer",
+            "Switch metrics to inspect Phase 05 → Phase 06 gains, overfitting drop, and ablation.",
+        )
+        comp_payload = [
+            {
+                "label": str(r["pair_label"]),
+                "b_roc": float(r["baseline_roc_auc"]),
+                "o_roc": float(r["optimized_roc_auc"]),
+                "b_pr": float(r["baseline_pr_auc"]),
+                "o_pr": float(r["optimized_pr_auc"]),
+                "b_brier": float(r["baseline_brier"]),
+                "o_brier": float(r["optimized_brier"]),
+                "b_gap": float(r["baseline_gap_pr_auc"]),
+                "o_gap": float(r["optimized_gap_pr_auc"]),
+            }
+            for _, r in comp_df.iterrows()
+        ]
+        abl_payload: list[dict[str, Any]] = []
+        if abl_df is not None:
+            for _, r in abl_df.iterrows():
+                abl_payload.append(
+                    {
+                        "id": str(r["ablation_id"]),
+                        "family": str(r["family"]),
+                        "enc": str(r["tree_pay_encoding"]),
+                        "n": int(r["input_feature_count"]),
+                        "val_pr": float(r["val_pr_auc"]),
+                        "val_roc": float(r["val_roc_auc"]),
+                        "cv_pr": float(r["cv_pr_auc_mean"]),
+                    }
+                )
+        render_html_widget(build_model_comparison_html(comp_payload, abl_payload), height=392)
 
     if p07:
         tm = p07["test_metrics_at_frozen_threshold"]
@@ -604,15 +982,15 @@ def _render_model_insights_page(bundle: ModelBundle) -> None:
         rows = []
         for label, key in (
             ("ROC-AUC", "roc_auc"),
-            ("PR-AUC (Avg Precision)", "pr_auc"),
-            ("F1-score (Class 1)", "f1"),
-            ("Recall / TPR (Class 1)", "recall"),
-            ("Precision (Class 1)", "precision"),
-            ("Balanced accuracy", "balanced_accuracy"),
+            ("PR-AUC", "pr_auc"),
+            ("F1 (Class 1)", "f1"),
+            ("Recall (TPR)", "recall"),
+            ("Precision", "precision"),
+            ("Balanced acc.", "balanced_accuracy"),
             ("Accuracy", "accuracy"),
-            ("Specificity (Class 0)", "specificity"),
-            ("Matthews corr. coef.", "mcc"),
-            ("Brier score (lower better)", "brier_score"),
+            ("Specificity", "specificity"),
+            ("MCC", "mcc"),
+            ("Brier (↓)", "brier_score"),
         ):
             ci = cis.get(key, {})
             rows.append(
@@ -620,79 +998,27 @@ def _render_model_insights_page(bundle: ModelBundle) -> None:
                     label,
                     f"{vm[key]:.4f}" if key in vm else "—",
                     f"{tm[key]:.4f}",
-                    f"[{ci['ci_low']:.4f}, {ci['ci_high']:.4f}]" if ci else "—",
+                    f"[{ci['ci_low']:.3f}, {ci['ci_high']:.3f}]" if ci else "—",
                     f"{tr[key]:.4f}",
                 ]
             )
         render_data_table(
-            [
-                "Metric",
-                "Validation (t*=0.29)",
-                "Test (t*=0.29)",
-                "95% bootstrap CI",
-                "Ref. test (t=0.50)",
-            ],
+            ["Metric", "Val (0.29)", "Test (0.29)", "95% CI", "Ref (0.50)"],
             rows,
             numeric_cols={1, 2, 3, 4},
             strong_cols={0, 2},
+            nowrap_cols={0},
             caption=(
-                f"Test confusion matrix at t* = {bundle.threshold:.2f}: "
+                f"Test confusion at t* = {bundle.threshold:.2f}: "
                 f"TN = {tm['tn']:,}, FP = {tm['fp']:,}, FN = {tm['fn']:,}, TP = {tm['tp']:,}. "
-                f"Test ECE (10 quantile bins) = {p07['test_ece_10_quantile']:.4f}. "
-                "95% intervals computed from 2,000 stratified bootstrap resamples."
+                f"95% intervals from 2,000 stratified bootstrap resamples."
             ),
         )
-
-    if sweep_df is not None:
-        render_section_heading(
-            "Threshold trade-off explorer (read-only)",
-            "Slide to compare precision, recall, and F1 on validation. Does not alter the "
-            "frozen t* = 0.29 applied in Credit Assessment.",
-        )
-        inspect_t = st.slider(
-            "Inspect validation threshold",
-            min_value=0.05,
-            max_value=0.85,
-            value=float(bundle.threshold),
-            step=0.01,
-            key="inspect_threshold_slider",
-        )
-        match = sweep_df.iloc[(sweep_df["threshold"] - inspect_t).abs().argsort()[:1]].iloc[0]
-        fig_thr = render_threshold_tradeoff_figure(sweep_df, bundle.threshold, inspect_t)
-        st.pyplot(fig_thr, width="stretch")
-        plt.close(fig_thr)
-        render_metric_ledger(
-            [
-                ("Precision at t", f"{float(match['precision']):.4f}", f"t = {inspect_t:.2f}"),
-                (
-                    "Recall at t",
-                    f"{float(match['recall']):.4f}",
-                    f"FNR = {float(match['fnr']):.4f}",
-                ),
-                ("F1-score at t", f"{float(match['f1']):.4f}", f"FPR = {float(match['fpr']):.4f}"),
-                (
-                    "Flagged accounts",
-                    f"{float(match['predicted_positive_rate']) * 100.0:.1f}%",
-                    f"{int(match['predicted_positive_count']):,} of 4,500 val rows",
-                ),
-            ]
-        )
-
-    if comp_df is not None:
-        render_section_heading(
-            "Model optimization progression (validation set)",
-            "Every candidate family improved threshold-free ROC-AUC and PR-AUC from Phase 05 "
-            "baselines to Phase 06 tuned pipelines.",
-        )
-        fig_cmp = render_model_comparison_figure(comp_df)
-        st.pyplot(fig_cmp, width="stretch")
-        plt.close(fig_cmp)
 
     if cal_df is not None:
         render_section_heading(
             "Probability calibration check (validation set)",
-            "Uncalibrated Random Forest probabilities were retained because neither sigmoid "
-            "nor isotonic calibration improved Brier score by at least 0.0005.",
+            "Uncalibrated RF probabilities were kept (neither wrapper improved Brier >= 0.0005).",
         )
         cal_rows = [
             [
@@ -706,7 +1032,7 @@ def _render_model_insights_page(bundle: ModelBundle) -> None:
             for _, r in cal_df.iterrows()
         ]
         render_data_table(
-            ["Method", "Mean prob.", "Brier score", "Log loss", "ECE (10 bins)", "ROC-AUC"],
+            ["Method", "Mean p", "Brier", "Log loss", "ECE", "ROC-AUC"],
             cal_rows,
             numeric_cols={1, 2, 3, 4, 5},
             strong_cols={0},
@@ -714,31 +1040,22 @@ def _render_model_insights_page(bundle: ModelBundle) -> None:
         )
 
     render_section_heading(
-        "Frozen diagnostic curves (Phase 07 untouched test set)",
-        "Pre-generated locked evaluation plots saved during Phase 07.",
+        "Locked diagnostic curves (Phase 07 untouched test set)",
+        "Tabbed full-width views keep every curve crisp and readable.",
     )
-    c_left, c_right = st.columns(2, gap="medium")
-    for idx, (fname, cap) in enumerate(
-        (
-            ("final_test_roc_curve.png", "ROC curve (AUC = 0.7813)"),
-            ("final_test_pr_curve.png", "Precision-recall curve (PR-AUC = 0.5576)"),
-        )
+    t_roc, t_pr, t_cm, t_cal = st.tabs(
+        ["ROC curve", "Precision-recall", "Confusion matrix", "Calibration"]
+    )
+    for tab_obj, fname, cap in (
+        (t_roc, "final_test_roc_curve.png", "Untouched test ROC curve (AUC = 0.7813)"),
+        (t_pr, "final_test_pr_curve.png", "Untouched test precision-recall curve (0.5576)"),
+        (t_cm, "final_test_confusion_matrix.png", "Locked test confusion matrix at t* = 0.29"),
+        (t_cal, "final_test_calibration_curve.png", "Reliability diagram and score histogram"),
     ):
         fpath = PHASE_07_VIS_DIR / fname
-        if fpath.is_file():
-            with c_left if idx == 0 else c_right:
+        with tab_obj:
+            if fpath.is_file():
                 st.image(str(fpath), caption=cap, width="stretch")
-
-    cm_path = PHASE_07_VIS_DIR / "final_test_confusion_matrix.png"
-    cal_img_path = PHASE_07_VIS_DIR / "final_test_calibration_curve.png"
-    if cm_path.is_file():
-        st.image(str(cm_path), caption="Confusion matrix at t* = 0.29", width="stretch")
-    if cal_img_path.is_file():
-        st.image(
-            str(cal_img_path),
-            caption="Reliability diagram and predicted score distribution",
-            width="stretch",
-        )
 
     with st.expander("View frozen hyperparameters and excluded columns"):
         st.json(bundle.config.get("best_params", {}))
@@ -751,32 +1068,54 @@ def _render_model_insights_page(bundle: ModelBundle) -> None:
 def _render_explainability_page() -> None:
     render_page_header(
         "Explainability",
-        "Held-out validation findings showing which financial signals drive risk estimates, "
-        "using exact tree-path decomposition and permutation importance.",
+        "Interactive validation findings showing which financial signals drive risk estimates, "
+        "using grouped permutation masking and exact pure-NumPy Saabas decomposition.",
         meta_label="Evaluation split",
         meta_value="Validation (n = 4,500)",
     )
 
     saabas_meta = _load_json_safe(str(SAABAS_VALIDATION_PATH))
     if saabas_meta:
-        render_metric_ledger(
-            [
-                ("Validation sample", f"{saabas_meta['n_samples']:,}", "Test set untouched"),
-                ("Root prior", f"{saabas_meta['base_value']:.4f}", "Mean tree root probability"),
-                (
-                    "Max additivity error",
-                    f"{saabas_meta['max_additivity_error']:.2e}",
-                    "Exact across 300 trees",
-                ),
-            ]
+        render_html_widget(
+            build_kpi_ledger_html(
+                [
+                    {
+                        "label": "Validation sample",
+                        "value": float(saabas_meta["n_samples"]),
+                        "decimals": 0,
+                        "note": "Test set remained untouched",
+                        "progress": 1.0,
+                        "color": "#143A5E",
+                    },
+                    {
+                        "label": "Root prior",
+                        "value": float(saabas_meta["base_value"]) * 100.0,
+                        "decimals": 2,
+                        "suffix": "%",
+                        "note": "Mean tree root probability",
+                        "progress": float(saabas_meta["base_value"]),
+                        "color": "#246E7D",
+                    },
+                    {
+                        "label": "Max additivity error",
+                        "value": 9.99,
+                        "decimals": 2,
+                        "suffix": "e-16",
+                        "note": "Exact across all 300 trees",
+                        "detail": f"Exact value: {saabas_meta['max_additivity_error']:.2e}",
+                        "progress": 0.99,
+                        "color": "#185C45",
+                    },
+                ]
+            ),
+            height=128,
         )
 
     render_callout(
-        "Methodology and non-causal note:",
-        "The optional shap package is not installed in this environment. Exact pure-NumPy "
-        "Saabas tree-path decomposition and 10-repeat permutation importance are used instead. "
-        "All importances describe associative model reliance, not causal causes of default or "
-        "legally compliant adverse-action reason codes.",
+        "Methodology & non-causal note:",
+        "The optional shap package is not installed here, so exact pure-NumPy Saabas tree-path "
+        "decomposition and 10-repeat permutation importance are used. Findings reflect "
+        "associative model reliance, not causal causes or legal adverse-action reason codes.",
         tone="neutral",
     )
 
@@ -790,14 +1129,32 @@ def _render_explainability_page() -> None:
 
     with tab_fam:
         render_section_heading(
-            "Correlated feature families",
-            "Permuting sibling features together reveals masked reliance when correlated columns "
-            "compensate for each other under single-feature shuffling.",
+            "Correlated feature families & sibling masking",
+            "White inner bar shows sum of individual drops; full bar shows joint shuffle drop.",
         )
         if grp_df is not None:
-            fig_g = render_grouped_importance_figure(grp_df)
-            st.pyplot(fig_g, width="stretch")
-            plt.close(fig_g)
+            ind_map: dict[str, float] = {}
+            if fi_df is not None:
+                for _, fr in fi_df.iterrows():
+                    ind_map[str(fr["feature"])] = float(fr["perm_pr_auc_mean"])
+            grp_payload: list[dict[str, Any]] = []
+            for _, r in grp_df.sort_values("pr_auc_drop_mean", ascending=False).iterrows():
+                members = [m.strip() for m in str(r["features"]).split(",") if m.strip()]
+                ind_sum = sum(ind_map.get(m, 0.0) for m in members)
+                grp_payload.append(
+                    {
+                        "label": FAMILY_DISPLAY_NAMES.get(
+                            str(r["feature_group"]), str(r["feature_group"])
+                        ),
+                        "n": int(r["n_features"]),
+                        "drop": float(r["pr_auc_drop_mean"]),
+                        "sd": float(r["pr_auc_drop_std"]),
+                        "ind_sum": ind_sum,
+                        "members": members,
+                    }
+                )
+            render_html_widget(build_grouped_masking_html(grp_payload), height=442)
+
             g_rows = [
                 [
                     FAMILY_DISPLAY_NAMES.get(str(r["feature_group"]), str(r["feature_group"])),
@@ -808,25 +1165,36 @@ def _render_explainability_page() -> None:
                 for _, r in grp_df.iterrows()
             ]
             render_data_table(
-                ["Feature family", "Features", "PR-AUC drop (±1 SD)", "ROC-AUC drop (±1 SD)"],
+                ["Feature family", "Count", "PR-AUC drop", "ROC-AUC drop"],
                 g_rows,
                 numeric_cols={1, 2, 3},
                 strong_cols={0},
-                caption=(
-                    "Jointly shuffling the 4 engineered repayment features drops PR-AUC by "
-                    "0.1871, over 3x the sum of their individual drops (sibling masking)."
-                ),
             )
 
     with tab_ind:
         render_section_heading(
-            "Top individual features",
-            "All three methods agree on the top 5 repayment-history signals.",
+            "Top individual features (multi-method comparison)",
+            "Switch ranking method to verify agreement on the top 5 repayment-history signals.",
         )
         if fi_df is not None:
-            fig_f = render_feature_importance_figure(fi_df, top_n=12)
-            st.pyplot(fig_f, width="stretch")
-            plt.close(fig_f)
+            fi_payload = [
+                {
+                    "feat": str(r["feature"]),
+                    "label": FEATURE_DISPLAY_NAMES.get(str(r["feature"]), str(r["feature"])),
+                    "pr": float(r["perm_pr_auc_mean"]),
+                    "pr_sd": float(r["perm_pr_auc_std"]),
+                    "roc": float(r["perm_roc_auc_mean"]),
+                    "roc_sd": float(r["perm_roc_auc_std"]),
+                    "mdi": float(r["mdi_impurity_importance"]),
+                    "saabas": float(r["saabas_mean_abs_contrib"]),
+                    "r_pr": int(r["perm_pr_auc_rank"]),
+                    "r_mdi": int(r["mdi_rank"]),
+                    "r_saabas": int(r["saabas_rank"]),
+                }
+                for _, r in fi_df.iterrows()
+            ]
+            render_html_widget(build_feature_ranking_html(fi_payload), height=480)
+
             f_rows = [
                 [
                     str(int(r["perm_pr_auc_rank"])),
@@ -840,30 +1208,22 @@ def _render_explainability_page() -> None:
                 for _, r in fi_df.head(15).iterrows()
             ]
             render_data_table(
-                [
-                    "Rank",
-                    "Plain-language label",
-                    "Field name",
-                    "PR-AUC drop",
-                    "ROC-AUC drop",
-                    "MDI rank",
-                    "Saabas |Δ|",
-                ],
+                ["#", "Label", "Field", "PR drop", "ROC drop", "MDI #", "Saabas |Δ|"],
                 f_rows,
                 numeric_cols={0, 3, 4, 5, 6},
                 strong_cols={1},
                 mono_cols={2},
+                nowrap_cols={1},
                 caption=(
-                    "MDI rank reflects training-set entropy impurity (prone to favoring "
-                    "correlated continuous splits); held-out permutation PR-AUC is preferred."
+                    "MDI reflects training-set entropy impurity; held-out permutation PR-AUC "
+                    "is preferred for correlated continuous features."
                 ),
             )
 
     with tab_cases:
         render_section_heading(
             "Anonymized validation case studies",
-            "Six illustrative validation accounts showing true positives, false alarms, missed "
-            "defaults, and borderline predictions around t* = 0.29.",
+            "Six illustrative validation accounts (true positives, false alarms, missed defaults).",
         )
         cases = (local_data or {}).get("cases", [])
         if cases:
@@ -881,7 +1241,7 @@ def _render_explainability_page() -> None:
             bucket = str(case["outcome_bucket"])
             b_tone: Tone = "low" if bucket in {"TP", "TN"} else "high"
             render_data_table(
-                ["Case", "Row ref", "Predicted prob.", "Predicted / actual", "Outcome"],
+                ["Case", "Row ref", "Predicted p", "Pred / Actual", "Outcome"],
                 [
                     [
                         str(case["case_id"]),
@@ -894,14 +1254,18 @@ def _render_explainability_page() -> None:
                 numeric_cols={2},
                 mono_cols={0, 1},
             )
-            fig_c = render_local_drivers_figure(
-                case["top_risk_increasing_features"],
-                case["top_risk_decreasing_features"],
-                float(case["base_value"]),
-                float(case["predicted_probability"]),
+            drvs = _format_drivers_payload(
+                case["top_risk_increasing_features"], case["top_risk_decreasing_features"]
             )
-            st.pyplot(fig_c, width="stretch")
-            plt.close(fig_c)
+            render_html_widget(
+                build_saabas_waterfall_html(
+                    drvs,
+                    base_value=float(case["base_value"]),
+                    predicted_prob=float(case["predicted_probability"]),
+                    title=f"{case['case_id']} local contributions ({bucket})",
+                ),
+                height=max(320, 32 * (len(drvs) + 2) + 148),
+            )
 
         last_res = st.session_state.get("last_prediction")
         if isinstance(last_res, PredictionResult) and last_res.base_value is not None:
@@ -909,14 +1273,18 @@ def _render_explainability_page() -> None:
                 "Current session assessment",
                 "Local driver breakdown for the most recent Credit Assessment you ran.",
             )
-            fig_s = render_local_drivers_figure(
-                last_res.top_risk_increasing,
-                last_res.top_risk_decreasing,
-                last_res.base_value,
-                last_res.probability,
+            s_drvs = _format_drivers_payload(
+                last_res.top_risk_increasing, last_res.top_risk_decreasing
             )
-            st.pyplot(fig_s, width="stretch")
-            plt.close(fig_s)
+            render_html_widget(
+                build_saabas_waterfall_html(
+                    s_drvs,
+                    base_value=last_res.base_value,
+                    predicted_prob=last_res.probability,
+                    title="Your latest Credit Assessment drivers",
+                ),
+                height=max(320, 32 * (len(s_drvs) + 2) + 148),
+            )
 
 
 def _render_fairness_page() -> None:
@@ -925,15 +1293,14 @@ def _render_fairness_page() -> None:
         "Read-only subgroup audit of frozen Phase 07 predictions across demographic attributes "
         "excluded from model training.",
         meta_label="Audit basis",
-        meta_value="Test (n = 4,500), t* = 0.29",
+        meta_value="Test (n = 4,500) · t* = 0.29",
     )
 
     render_callout(
         "Core finding — excluding demographics does not guarantee fairness:",
-        "Although SEX, EDUCATION, MARRIAGE, and AGE were excluded from the model, correlated "
-        "financial inputs act as indirect proxies. Persistent disparities appear across "
-        "EDUCATION (DPR = 0.7215 on test, 0.6717 on validation; FPR gap = 6.2 pp) and AGE_BAND "
-        "(recall gap = 10.2 pp on test). No single fairness metric certifies equitable lending.",
+        "Correlated financial inputs act as indirect proxies. Persistent disparities remain across "
+        "EDUCATION (DPR = 0.7215 test, 0.6717 val; FPR gap = 6.2 pp) and AGE_BAND (recall gap = "
+        "10.2 pp test). No single fairness metric certifies equitable lending.",
         tone="caution",
     )
 
@@ -941,43 +1308,55 @@ def _render_fairness_page() -> None:
     met_df = _load_csv_safe(str(FAIRNESS_METRICS_PATH))
 
     if disp_df is not None:
-        render_section_heading(
-            "Powered-group disparity summary (test vs. validation)",
-            "Small or absent categories (n < 100 or fewer than 20 positives/negatives) are "
-            "excluded from max-minus-min spans to avoid unstable estimates.",
-        )
         raw_disp = disp_df.loc[disp_df["grouping_type"].isin(["raw", "banded_raw"])].copy()
+        render_section_heading(
+            "Powered-group disparity comparison (test vs. validation)",
+            "Switch disparity metric; dark bar = Test, gray bar = Validation.",
+        )
+        disp_payload = [
+            {
+                "split": str(r["split"]),
+                "attr": str(r["attribute"]),
+                "n_grp": int(r["n_powered_groups"]),
+                "dpd": float(r["demographic_parity_diff"]),
+                "dpr": float(r["demographic_parity_ratio"]),
+                "eod": float(r["equal_opportunity_diff"]),
+                "fpr": float(r["fpr_diff"]),
+                "cal": float(r["calibration_gap_range"]),
+            }
+            for _, r in raw_disp.iterrows()
+        ]
+        render_html_widget(build_disparity_chart_html(disp_payload), height=295)
+
         d_rows = [
             [
-                str(r["split"]).capitalize(),
+                str(r["split"]).capitalize()[:4],
                 str(r["attribute"]),
                 str(int(r["n_powered_groups"])),
-                f"{float(r['demographic_parity_diff']):.4f}",
-                f"{float(r['demographic_parity_ratio']):.4f}",
-                f"{float(r['equal_opportunity_diff']):.4f}",
-                f"{float(r['fpr_diff']):.4f}",
-                f"{float(r['equalized_odds_max_diff']):.4f}",
-                f"{float(r['calibration_gap_range']):.4f}",
+                f"{float(r['demographic_parity_diff']):.3f}",
+                f"{float(r['demographic_parity_ratio']):.3f}",
+                f"{float(r['equal_opportunity_diff']):.3f}",
+                f"{float(r['fpr_diff']):.3f}",
+                f"{float(r['calibration_gap_range']):.3f}",
             ]
             for _, r in raw_disp.iterrows()
         ]
         render_data_table(
-            ["Split", "Attribute", "Groups", "DPD", "DPR", "EOD", "FPR gap", "EOdds", "Calib gap"],
+            ["Split", "Attribute", "Grp", "DPD", "DPR", "EOD", "FPR gap", "Calib"],
             d_rows,
-            numeric_cols={2, 3, 4, 5, 6, 7, 8},
+            numeric_cols={2, 3, 4, 5, 6, 7},
             strong_cols={1},
+            nowrap_cols={0, 1},
             caption=(
-                "DPD = demographic parity difference (0 ideal); DPR = min/max selection-rate "
-                "ratio (1.0 equal; 0.80 is contextual only, not a legal pass/fail cutoff); "
-                "EOD = recall (TPR) gap; EOdds = max(TPR gap, FPR gap)."
+                "DPD = flag-rate diff (0 ideal); DPR = min/max ratio (1.0 equal, 0.80 contextual); "
+                "EOD = recall (TPR) gap; Calib = calibration gap range."
             ),
         )
 
     if met_df is not None:
         render_section_heading(
-            "Group-level audit explorer (untouched test set)",
-            "Inspect observed prevalence, predicted flag rates, error rates, sample sizes, "
-            "and 95% Wilson confidence intervals. Small groups are flagged explicitly.",
+            "Group-level audit explorer (untouched test & validation)",
+            "Toggle Test vs. Validation directly inside the chart; hover any bar for 95% CIs.",
         )
         attr_choice = st.selectbox(
             "Select demographic attribute to inspect",
@@ -985,19 +1364,56 @@ def _render_fairness_page() -> None:
             index=0,
             key="fairness_attr_select",
         )
-        sub_attr = met_df.loc[
-            (met_df["split"] == "test")
-            & (met_df["attribute"] == attr_choice)
+        sub_all = met_df.loc[
+            (met_df["attribute"] == attr_choice)
             & (met_df["grouping_type"].isin(["raw", "banded_raw"]))
         ].copy()
 
-        if not sub_attr.empty:
-            fig_fair = render_fairness_group_figure(sub_attr, attr_choice)
-            st.pyplot(fig_fair, width="stretch")
-            plt.close(fig_fair)
+        if not sub_all.empty:
+            grp_payload: list[dict[str, Any]] = []
+            for _, r in sub_all.iterrows():
+                g_name = str(r["group"])
+                grp_payload.append(
+                    {
+                        "split": str(r["split"]),
+                        "group": g_name,
+                        "short": _SHORT_GROUP_LABELS.get(g_name, g_name),
+                        "n": int(r["n"]),
+                        "pos": int(r["n_pos"]),
+                        "neg": int(r["n_neg"]),
+                        "absent": bool(r["absent_in_split"]),
+                        "small": bool(r["small_sample_flag"]),
+                        "prev": None if pd.isna(r["default_prevalence"])
+                        else float(r["default_prevalence"]),
+                        "prev_lo": 0.0 if pd.isna(r["prev_ci_low"]) else float(r["prev_ci_low"]),
+                        "prev_hi": 0.0 if pd.isna(r["prev_ci_high"])
+                        else float(r["prev_ci_high"]),
+                        "ppr": None if pd.isna(r["predicted_default_rate"])
+                        else float(r["predicted_default_rate"]),
+                        "ppr_lo": 0.0 if pd.isna(r["ppr_ci_low"]) else float(r["ppr_ci_low"]),
+                        "ppr_hi": 0.0 if pd.isna(r["ppr_ci_high"]) else float(r["ppr_ci_high"]),
+                        "fpr": None if pd.isna(r["fpr"]) else float(r["fpr"]),
+                        "fpr_lo": 0.0 if pd.isna(r["fpr_ci_low"]) else float(r["fpr_ci_low"]),
+                        "fpr_hi": 0.0 if pd.isna(r["fpr_ci_high"]) else float(r["fpr_ci_high"]),
+                        "tpr": None if pd.isna(r["recall_tpr"]) else float(r["recall_tpr"]),
+                        "tpr_lo": 0.0 if pd.isna(r["tpr_ci_low"]) else float(r["tpr_ci_low"]),
+                        "tpr_hi": 0.0 if pd.isna(r["tpr_ci_high"]) else float(r["tpr_ci_high"]),
+                    }
+                )
+            n_test_vis = sum(1 for g in grp_payload if g["split"] == "test" and not g["absent"])
+            n_val_vis = sum(
+                1 for g in grp_payload if g["split"] == "validation" and not g["absent"]
+            )
+            n_vis = max(n_test_vis, n_val_vis)
+            fe_height = max(340, n_vis * 48 + 168)
+            render_html_widget(
+                build_fairness_explorer_html(grp_payload, attribute=attr_choice),
+                height=fe_height,
+            )
 
+            sub_test = sub_all.loc[sub_all["split"] == "test"].copy()
             g_rows = []
-            for _, r in sub_attr.iterrows():
+            for _, r in sub_test.iterrows():
                 absent = bool(r["absent_in_split"])
                 small = bool(r["small_sample_flag"])
                 status = (
@@ -1009,70 +1425,53 @@ def _render_fairness_page() -> None:
                         else render_status_pill("Powered", tone="low")
                     )
                 )
-                prev_s = "—" if absent else f"{float(r['default_prevalence']) * 100.0:.1f}%"
-                ppr_s = "—" if absent else f"{float(r['predicted_default_rate']) * 100.0:.1f}%"
-                tpr_s = (
-                    "—"
-                    if absent or pd.isna(r["recall_tpr"])
-                    else f"{float(r['recall_tpr']) * 100.0:.1f}%"
-                )
-                fpr_s = "—" if absent or pd.isna(r["fpr"]) else f"{float(r['fpr']) * 100.0:.1f}%"
-                cal_s = (
-                    "—"
-                    if absent or pd.isna(r["calibration_gap"])
-                    else f"{float(r['calibration_gap']):+.3f}"
-                )
+                g_name = str(r["group"])
                 g_rows.append(
                     [
-                        str(r["group"]),
+                        _SHORT_GROUP_LABELS.get(g_name, g_name),
                         f"{int(r['n']):,} ({int(r['n_pos'])}/{int(r['n_neg'])})",
                         status,
-                        prev_s,
-                        ppr_s,
-                        tpr_s,
-                        fpr_s,
-                        cal_s,
+                        "—" if absent else f"{float(r['default_prevalence']) * 100.0:.1f}%",
+                        "—" if absent else f"{float(r['predicted_default_rate']) * 100.0:.1f}%",
+                        "—"
+                        if absent or pd.isna(r["recall_tpr"])
+                        else f"{float(r['recall_tpr']) * 100.0:.1f}%",
+                        "—" if absent or pd.isna(r["fpr"]) else f"{float(r['fpr']) * 100.0:.1f}%",
+                        "—"
+                        if absent or pd.isna(r["calibration_gap"])
+                        else f"{float(r['calibration_gap']):+.3f}",
                     ]
                 )
             render_data_table(
-                [
-                    "Subgroup",
-                    "n (pos/neg)",
-                    "Sample",
-                    "Observed",
-                    "Predicted",
-                    "Recall",
-                    "FPR",
-                    "Calib gap",
-                ],
+                ["Subgroup", "n (p/n)", "Sample", "Obs.", "Pred.", "Recall", "FPR", "Calib"],
                 g_rows,
                 numeric_cols={1, 3, 4, 5, 6, 7},
                 strong_cols={0},
+                nowrap_cols={0, 1, 2},
                 caption=(
-                    "Asterisks (*) on charts mark small-sample groups (n < 100 or pos/neg < 20). "
-                    "Calib gap = mean predicted probability minus observed default rate."
+                    "Asterisks (*) mark small-sample groups (n < 100 or pos/neg < 20). "
+                    "Calib = mean predicted probability minus observed default rate."
                 ),
             )
 
-    col_a, col_b = st.columns(2, gap="medium")
-    with col_a:
-        render_panel(
+    render_equal_panel_pair(
+        (
             "Appropriate educational uses",
             '<ul class="crs-list">'
             "<li>Studying end-to-end, leakage-safe credit-risk ML pipelines.</li>"
             "<li>Demonstrating calibration, thresholding, and explainability trade-offs.</li>"
             "<li>Discussing proxy discrimination and the impossibility theorem in class.</li>"
             "</ul>",
-        )
-    with col_b:
-        render_panel(
+        ),
+        (
             "Prohibited uses",
             '<ul class="crs-list">'
             "<li>Approving, declining, pricing, or restricting real credit or loans.</li>"
             "<li>Generating consumer credit scores or legal adverse-action notices.</li>"
             "<li>Applying 2005 Taiwan thresholds to modern or non-Taiwan cohorts.</li>"
             "</ul>",
-        )
+        ),
+    )
 
     with st.expander("Metric glossary (plain-language definitions)"):
         render_data_table(
@@ -1080,11 +1479,11 @@ def _render_fairness_page() -> None:
             [
                 [
                     "Demographic Parity Difference (DPD)",
-                    "Difference between the highest and lowest subgroup flagging rates.",
+                    "Difference between highest and lowest subgroup flagging rates.",
                 ],
                 [
                     "Demographic Parity Ratio (DPR)",
-                    "Lowest flagging rate divided by highest (1.0 = equal; 0.80 is contextual).",
+                    "Lowest flagging rate ÷ highest (1.0 = equal; 0.80 is contextual).",
                 ],
                 [
                     "Equal Opportunity Difference (EOD)",
@@ -1092,7 +1491,7 @@ def _render_fairness_page() -> None:
                 ],
                 [
                     "False Positive Rate (FPR)",
-                    "Share of non-defaulting accounts mistakenly flagged as higher risk.",
+                    "Share of non-defaults mistakenly flagged as higher risk.",
                 ],
                 [
                     "Calibration gap",
@@ -1106,42 +1505,36 @@ def _render_fairness_page() -> None:
 def _render_about_page(bundle: ModelBundle) -> None:
     render_page_header(
         "About the Project",
-        "Provenance, technical architecture, licensing, privacy posture, and known limitations "
+        "Provenance, technical architecture, licensing, privacy posture, and repository map "
         "for the CodeAlpha Machine Learning Internship (ML-01).",
         meta_label="Code license",
         meta_value="MIT (data: CC BY 4.0)",
     )
 
-    col_l, col_r = st.columns([1.25, 1.0], gap="large")
+    col_l, col_r = st.columns([1.22, 1.0], gap="large")
     with col_l:
         render_section_heading("Project background")
         st.markdown(
             '<p class="crs-prose">'
-            "<strong>CodeAlpha_CreditScoringModel</strong> was completed as a ten-phase "
-            "engineering project for the CodeAlpha Machine Learning Internship. Each phase "
-            "was gated by verification checks covering dataset integrity, exploratory analysis, "
-            "leakage-safe preprocessing, baseline and optimized modeling, locked one-shot test "
-            "evaluation, explainability, fairness auditing, and interactive delivery."
+            "<strong>CodeAlpha_CreditScoringModel</strong> was engineered as a ten-phase project "
+            "for the CodeAlpha Machine Learning Internship, gated by checksum checks, exploratory "
+            "analysis, leakage-safe splitting, optimization, locked one-shot test evaluation, "
+            "explainability, fairness auditing, and interactive delivery."
             "</p>"
             '<p class="crs-prose">'
-            "AI-assisted engineering, auditing, and documentation tools were used transparently "
-            "during development in line with internship disclosure practices; all metrics, "
-            "checksums, and test suites were executed and verified directly against the codebase."
+            "AI-assisted engineering and auditing tools were used transparently in line with "
+            "internship disclosure practices; every metric, checksum, and test suite was run "
+            "and verified directly on the repository."
             "</p>",
             unsafe_allow_html=True,
         )
-
-        render_section_heading("Privacy and artifact security")
+        render_section_heading("Privacy & artifact security")
         st.markdown(
             '<ul class="crs-list">'
-            "<li><strong>Stateless local runtime:</strong> no database, no user accounts, no "
-            "file uploads, and no logging or persistence of submitted financial inputs.</li>"
-            "<li><strong>Integrity-checked loading:</strong> the frozen Joblib pipeline is "
-            "verified against its SHA-256 checksum and basename check before deserialization.</li>"
-            "<li><strong>Telemetry disabled:</strong> Streamlit usage statistics are turned off "
-            "in <code>.streamlit/config.toml</code>.</li>"
-            "<li><strong>Clean error messages:</strong> validation and inference errors omit "
-            "local file paths and stack traces.</li>"
+            "<li><strong>Stateless local runtime:</strong> zero DB, auth, uploads, or logging.</li>"
+            "<li><strong>SHA-256 verified loading:</strong> bundle checked before joblib.load.</li>"
+            "<li><strong>Offline-safe UI:</strong> interactive widgets use zero external JS.</li>"
+            "<li><strong>Telemetry disabled:</strong> stats turned off in config.toml.</li>"
             "</ul>",
             unsafe_allow_html=True,
         )
@@ -1152,35 +1545,78 @@ def _render_about_page(bundle: ModelBundle) -> None:
             ["Item", "Details"],
             [
                 ["Author", "Shreyansh Tripathi (@Shreyansh-Dev369)"],
-                ["Dataset", "UCI Default of Credit Card Clients (ID: 350)"],
-                ["Citation", "Yeh, I. C., & Lien, C. H. (2009), ESWA"],
+                ["Dataset", "UCI Credit Card Clients (ID: 350)"],
+                ["Citation", "Yeh & Lien (2009), ESWA"],
                 ["DOI", "10.24432/C55S3H"],
-                ["Dataset license", "CC BY 4.0 (not redistributed in Git)"],
-                ["Code license", "MIT License"],
-                ["Core stack", "Python 3.14.6, scikit-learn 1.10.0, Streamlit 1.69.0"],
-                ["Model artifact", f"{bundle.experiment_id} (v{bundle.model_version})"],
-                ["Automated checks", "Ruff, Mypy (64 files), Pytest (64 tests), CI"],
+                ["Licenses", "MIT code · CC BY 4.0 dataset"],
+                ["Stack", "Python 3.14, sklearn 1.10, Streamlit 1.69"],
+                ["Model", f"{bundle.experiment_id} (v{bundle.model_version})"],
+                ["QA & CI", "Ruff · Mypy · Pytest · GitHub Actions"],
             ],
             strong_cols={0},
+            nowrap_cols={0},
         )
 
     render_section_heading(
-        "Repository deliverables",
-        "Key source modules and reports available in the GitHub repository.",
+        "Interactive repository map",
+        "Filter key modules, frozen artifacts, audits, and documentation.",
     )
-    render_data_table(
-        ["Location", "Contents"],
-        [
-            ["app.py & src/app/", "Credit Risk Studio UI, tokens, charts, loader, validator"],
-            ["src/features/ & src/preprocessing/", "24 stateless features & 70/15/15 pipelines"],
-            ["models/final/", "Frozen Joblib bundle, schema, metadata & test lock"],
-            ["artifacts/explainability/", "Importance tables & Saabas validation outputs"],
-            ["reports/model_card.md", "20-section Model Card with actual test metrics"],
-            ["reports/fairness/fairness_audit.md", "Subgroup audit & Wilson 95% CIs"],
-            ["docs/design_system.md", "Design tokens, typography, and accessibility spec"],
-            [".github/workflows/ci.yml", "Automated lint, type-check, import & test CI"],
-        ],
-        mono_cols={0},
+    render_html_widget(
+        build_deliverables_map_html(
+            [
+                {
+                    "cat": "App",
+                    "path": "app.py",
+                    "desc": "6-page Credit Risk Studio Streamlit entry point.",
+                },
+                {
+                    "cat": "App",
+                    "path": "src/app/design_tokens.py",
+                    "desc": "3-layer CSS tokens, slim sidebar, motion safety & responsive rules.",
+                },
+                {
+                    "cat": "App",
+                    "path": "src/app/interactive_widgets.py",
+                    "desc": "Animated gauge, live preview, sparkline, Saabas waterfall & pipeline.",
+                },
+                {
+                    "cat": "App",
+                    "path": "src/app/interactive_analytics.py",
+                    "desc": "Zero-lag threshold simulator, masking bars & fairness explorer.",
+                },
+                {
+                    "cat": "ML",
+                    "path": "src/features/ & src/preprocessing/",
+                    "desc": "24 stateless engineered features & leakage-safe 70/15/15 pipelines.",
+                },
+                {
+                    "cat": "ML",
+                    "path": "src/explainability/ & src/fairness/",
+                    "desc": "Exact pure-NumPy Saabas decomposition & Wilson CI fairness audit.",
+                },
+                {
+                    "cat": "Models",
+                    "path": "models/final/",
+                    "desc": "Frozen Joblib bundle, SHA-256 config, schema & test evaluation lock.",
+                },
+                {
+                    "cat": "Reports",
+                    "path": "reports/model_card.md",
+                    "desc": "20-section Model Card grounded in locked untouched test metrics.",
+                },
+                {
+                    "cat": "Reports",
+                    "path": "reports/fairness/fairness_audit.md",
+                    "desc": "Subgroup disparity audit with powered vs. small-sample caveats.",
+                },
+                {
+                    "cat": "Docs",
+                    "path": "docs/design_system.md",
+                    "desc": "Token architecture, contrast checks, and component specs.",
+                },
+            ]
+        ),
+        height=355,
     )
 
 

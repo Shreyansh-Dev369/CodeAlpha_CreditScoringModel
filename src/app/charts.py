@@ -14,6 +14,7 @@ import pandas as pd
 
 from src.app.config import FAMILY_DISPLAY_NAMES, FEATURE_DISPLAY_NAMES
 from src.app.design_tokens import CHART_TOKENS
+from src.app.interactive_widgets import format_feature_value_human
 
 
 def _apply_base_style(ax: plt.Axes, fig: plt.Figure) -> None:
@@ -135,7 +136,8 @@ def render_local_drivers_figure(
         feat = str(d["feature"])
         friendly = FEATURE_DISPLAY_NAMES.get(feat, feat)
         fv = d.get("feature_value")
-        val_txt = f"{float(fv):.3g}" if isinstance(fv, (int, float)) else "imputed"
+        num_val: float | int | None = float(fv) if isinstance(fv, (int, float)) else None
+        val_txt = format_feature_value_human(feat, num_val)
         labels.append(f"{friendly}  [{val_txt}]")
         vals.append(float(str(d["contribution"])))
 
@@ -500,7 +502,7 @@ def render_fairness_group_figure(
     )
     ax1.set_ylim(0.0, min(105.0, max_p1 * 1.18))
     ax1.set_xticks(x)
-    ax1.set_xticklabels(groups, rotation=18, ha="right", fontsize=7.6)
+    ax1.set_xticklabels(groups, rotation=24, ha="right", fontsize=7.4)
     ax1.yaxis.set_major_formatter(mtick.PercentFormatter(decimals=0))
     ax1.set_title(
         f"{attribute_label}: observed vs. predicted rate",
@@ -508,9 +510,17 @@ def render_fairness_group_figure(
         fontweight="bold",
         color=CHART_TOKENS["ink"],
         loc="left",
+        pad=22,
     )
     ax1.grid(axis="y", color=CHART_TOKENS["grid"], linewidth=0.7)
-    ax1.legend(loc="upper center", bbox_to_anchor=(0.5, -0.28), ncol=1, frameon=False, fontsize=7.8)
+    ax1.legend(
+        loc="lower left",
+        bbox_to_anchor=(0.0, 1.01),
+        ncol=2,
+        frameon=False,
+        fontsize=7.1,
+        handlelength=1.2,
+    )
 
     # Panel 2: FPR vs. Recall (TPR) with Wilson 95% CIs
     ax2 = axes[1]
@@ -549,7 +559,7 @@ def render_fairness_group_figure(
     )
     ax2.set_ylim(0.0, min(105.0, max_p2 * 1.14))
     ax2.set_xticks(x)
-    ax2.set_xticklabels(groups, rotation=18, ha="right", fontsize=7.6)
+    ax2.set_xticklabels(groups, rotation=24, ha="right", fontsize=7.4)
     ax2.yaxis.set_major_formatter(mtick.PercentFormatter(decimals=0))
     ax2.set_title(
         f"{attribute_label}: error rates (95% Wilson CI)",
@@ -557,9 +567,17 @@ def render_fairness_group_figure(
         fontweight="bold",
         color=CHART_TOKENS["ink"],
         loc="left",
+        pad=22,
     )
     ax2.grid(axis="y", color=CHART_TOKENS["grid"], linewidth=0.7)
-    ax2.legend(loc="upper center", bbox_to_anchor=(0.5, -0.28), ncol=1, frameon=False, fontsize=7.8)
+    ax2.legend(
+        loc="lower left",
+        bbox_to_anchor=(0.0, 1.01),
+        ncol=2,
+        frameon=False,
+        fontsize=7.1,
+        handlelength=1.2,
+    )
 
-    fig.tight_layout(pad=1.0)
+    fig.tight_layout(pad=1.2, rect=(0.0, 0.03, 1.0, 0.96))
     return fig

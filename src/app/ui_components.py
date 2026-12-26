@@ -1,4 +1,4 @@
-"""Reusable, accessible semantic UI components for Credit Risk Studio."""
+"""Reusable, accessible semantic UI components for Credit Risk Studio (v2)."""
 
 from __future__ import annotations
 
@@ -7,24 +7,30 @@ from collections.abc import Sequence
 from typing import Literal
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from src.app.design_tokens import build_stylesheet
 
 Tone = Literal["neutral", "caution", "low", "high"]
 
-# Inline minimalist geometric brand mark (clean architectural bar glyph, zero decorative icons)
+# Minimalist architectural bar glyph mark (zero decorative emoji)
 _BRAND_SVG = (
-    '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">'
-    '<rect x="1" y="6" width="2.4" height="5" fill="#FFFFFF"/>'
-    '<rect x="4.8" y="3.5" width="2.4" height="7.5" fill="#FFFFFF"/>'
-    '<rect x="8.6" y="1" width="2.4" height="10" fill="#FFFFFF" opacity="0.72"/>'
+    '<svg width="13" height="13" viewBox="0 0 12 12" fill="none" aria-hidden="true">'
+    '<rect x="1" y="6" width="2.4" height="5" rx="0.5" fill="#FFFFFF" opacity="0.82"/>'
+    '<rect x="4.8" y="3.5" width="2.4" height="7.5" rx="0.5" fill="#FFFFFF" opacity="0.94"/>'
+    '<rect x="8.6" y="1" width="2.4" height="10" rx="0.5" fill="#FFFFFF"/>'
     "</svg>"
 )
 
 
 def inject_design_system() -> None:
-    """Inject token-driven CSS stylesheet, fonts, focus rings, and responsive layout rules."""
+    """Inject token-driven CSS stylesheet, fonts, focus rings, motion, and responsive rules."""
     st.html(build_stylesheet())
+
+
+def render_html_widget(html_doc: str, *, height: int, scrolling: bool = False) -> None:
+    """Render a self-contained interactive HTML/SVG/JS widget cleanly without scrollbar clutter."""
+    components.html(html_doc, height=height, scrolling=scrolling)
 
 
 def render_sidebar_brand(title: str, subtitle: str) -> None:
@@ -38,7 +44,8 @@ def render_sidebar_brand(title: str, subtitle: str) -> None:
         f'<span class="crs-brand-name">{t}</span>'
         "</div>"
         f'<div class="crs-brand-sub">{s}</div>'
-        "</div>",
+        "</div>"
+        '<div class="crs-nav-label">Workspace</div>',
         unsafe_allow_html=True,
     )
 
@@ -49,13 +56,14 @@ def render_sidebar_model_meta(
     threshold: float,
     calibration: str,
 ) -> None:
-    """Render quiet key-value metadata summary at the bottom of the navigation rail."""
+    """Render compact verified-artifact summary card at the bottom of the navigation rail."""
+    short_id = experiment_id.replace("P06-05-", "")
     rows = (
-        ("Model", f"{experiment_id}"),
-        ("Version", f"v{version}"),
+        ("Estimator", short_id),
+        ("Release", f"v{version}"),
         ("Threshold", f"t* = {threshold:.2f}"),
         ("Calibration", calibration),
-        ("Data storage", "None (stateless)"),
+        ("Storage", "Stateless"),
     )
     items_html = "".join(
         '<div class="crs-sidebar-meta-row">'
@@ -65,7 +73,14 @@ def render_sidebar_model_meta(
         for k, v in rows
     )
     st.markdown(
-        f'<div class="crs-sidebar-meta">{items_html}</div>',
+        '<div class="crs-sidebar-meta">'
+        '<div class="crs-sidebar-meta-head">'
+        "<span>Frozen Artifact</span>"
+        '<span class="crs-verified-chip">'
+        '<span class="crs-verified-dot"></span>SHA-256'
+        "</span>"
+        "</div>"
+        f"{items_html}</div>",
         unsafe_allow_html=True,
     )
 
@@ -77,7 +92,7 @@ def render_page_header(
     meta_label: str | None = None,
     meta_value: str | None = None,
 ) -> None:
-    """Render clean light-ground page header separated by a crisp hairline rule."""
+    """Render clean light-ground page header separated by an animated hairline rule."""
     meta_html = ""
     if meta_label and meta_value:
         meta_html = (
@@ -148,6 +163,22 @@ def render_panel(title: str, body_html: str, *, subtle: bool = False) -> None:
     )
 
 
+def render_equal_panel_pair(
+    left: tuple[str, str],
+    right: tuple[str, str],
+) -> None:
+    """Render two guaranteed equal-height panels side-by-side (responsive stack on mobile)."""
+    lt, lb = left
+    rt, rb = right
+    st.markdown(
+        '<div class="crs-two-col">'
+        f'<div class="crs-panel"><div class="crs-panel-title">{html.escape(lt)}</div>{lb}</div>'
+        f'<div class="crs-panel"><div class="crs-panel-title">{html.escape(rt)}</div>{rb}</div>'
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+
 def render_process_flow(steps: Sequence[tuple[str, str, str]]) -> None:
     """Render a real chronological pipeline strip (index, title, description)."""
     cards = "".join(
@@ -168,12 +199,14 @@ def render_data_table(
     numeric_cols: set[int] | None = None,
     strong_cols: set[int] | None = None,
     mono_cols: set[int] | None = None,
+    nowrap_cols: set[int] | None = None,
     caption: str = "",
 ) -> None:
     """Render a responsive, accessible semantic HTML table with tabular numerals."""
     num_set = numeric_cols or set()
     str_set = strong_cols or set()
     mon_set = mono_cols or set()
+    nw_set = nowrap_cols or set()
 
     th_html = "".join(
         f'<th scope="col" class="{"num" if i in num_set else ""}">{html.escape(h)}</th>'
@@ -190,8 +223,9 @@ def render_data_table(
                 classes.append("strong")
             if i in mon_set:
                 classes.append("mono")
+            if i in nw_set:
+                classes.append("nowrap")
             cls_attr = f' class="{" ".join(classes)}"' if classes else ""
-            # Allow simple pre-built pill HTML only when caller passed a safe pill marker
             content = val if val.startswith('<span class="crs-pill') else html.escape(val)
             tds.append(f"<td{cls_attr}>{content}</td>")
         body_rows.append(f"<tr>{''.join(tds)}</tr>")

@@ -49,10 +49,16 @@ PHASE_05_VAL_COMP_PATH: Path = (
 PHASE_06_COMP_PATH: Path = (
     PROJECT_ROOT / "reports" / "model_comparison" / "phase_06_baseline_vs_optimized.csv"
 )
+PHASE_06_ABLATION_PATH: Path = (
+    PROJECT_ROOT / "reports" / "metrics" / "phase_06_feature_ablation.csv"
+)
 PHASE_07_METRICS_PATH: Path = (
     PROJECT_ROOT / "reports" / "metrics" / "phase_07_final_test_metrics.json"
 )
 PHASE_07_SWEEP_PATH: Path = PROJECT_ROOT / "reports" / "metrics" / "phase_07_threshold_sweep.csv"
+PHASE_07_SENSITIVITY_PATH: Path = (
+    PROJECT_ROOT / "reports" / "metrics" / "phase_07_threshold_sensitivity.csv"
+)
 PHASE_07_CAL_COMP_PATH: Path = (
     PROJECT_ROOT / "reports" / "metrics" / "phase_07_calibration_comparison.csv"
 )
