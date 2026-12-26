@@ -1,0 +1,423 @@
+{
+  "generated_at_utc": "2026-12-25T12:33:16.263833+00:00",
+  "model_experiment_id": "P06-05-rf-opt-unweighted",
+  "artifact_sha256": "B7E1E3991338C201EC8D18240B0DD9AAD6DFC40408450D31E5FB678308C85DBB",
+  "dataset_split": "validation",
+  "dataset_rows": 4500,
+  "test_set_accessed": false,
+  "shap_package_installed": false,
+  "method": "exact_saabas_tree_path_decomposition",
+  "base_value": 0.221303,
+  "mean_predicted_probability": 0.220092,
+  "threshold": 0.29,
+  "cases": [
+    {
+      "case_id": "LC-01",
+      "case_type": "high_conf_true_positive",
+      "dataset_split": "validation",
+      "anonymized_row_ref": "VAL-IDX-0692",
+      "predicted_probability": 0.803869,
+      "base_value": 0.221303,
+      "threshold": 0.29,
+      "predicted_class": 1,
+      "actual_class": 1,
+      "outcome_bucket": "TP",
+      "additivity_error": 3.3306690738754696e-16,
+      "top_risk_increasing_features": [
+        {
+          "feature": "PAY_0",
+          "feature_value": 3.0,
+          "contribution": 0.196099
+        },
+        {
+          "feature": "num_severe_delay_months",
+          "feature_value": 6.0,
+          "contribution": 0.105236
+        },
+        {
+          "feature": "max_pay_delay",
+          "feature_value": 3.0,
+          "contribution": 0.063974
+        },
+        {
+          "feature": "recent_delay_flag",
+          "feature_value": 1.0,
+          "contribution": 0.050449
+        },
+        {
+          "feature": "num_delayed_months",
+          "feature_value": 6.0,
+          "contribution": 0.034016
+        }
+      ],
+      "top_risk_decreasing_features": [
+        {
+          "feature": "bill_amt_mom_change_latest",
+          "feature_value": 541.0,
+          "contribution": -0.00459
+        },
+        {
+          "feature": "PAY_AMT2",
+          "feature_value": 6828.0,
+          "contribution": -0.00334
+        },
+        {
+          "feature": "BILL_AMT6",
+          "feature_value": 22384.0,
+          "contribution": -0.000599
+        },
+        {
+          "feature": "BILL_AMT5",
+          "feature_value": 20722.0,
+          "contribution": -0.000504
+        },
+        {
+          "feature": "BILL_AMT4",
+          "feature_value": 21363.0,
+          "contribution": -0.000437
+        }
+      ],
+      "limitation_note": "Saabas tree-path contributions describe associative model splits for this account only; they do not prove causal default drivers or legal adverse-action reason codes."
+    },
+    {
+      "case_id": "LC-02",
+      "case_type": "high_conf_true_negative",
+      "dataset_split": "validation",
+      "anonymized_row_ref": "VAL-IDX-3752",
+      "predicted_probability": 0.052217,
+      "base_value": 0.221303,
+      "threshold": 0.29,
+      "predicted_class": 0,
+      "actual_class": 0,
+      "outcome_bucket": "TN",
+      "additivity_error": 8.326672684688674e-17,
+      "top_risk_increasing_features": [
+        {
+          "feature": "PAY_AMT3",
+          "feature_value": 1200.0,
+          "contribution": 0.001031
+        },
+        {
+          "feature": "pay_amt_trend_apr_to_sep",
+          "feature_value": 0.0325,
+          "contribution": 7.8e-05
+        },
+        {
+          "feature": "PAY_6",
+          "feature_value": 0.0,
+          "contribution": 0.0
+        },
+        {
+          "feature": "all_zero_pay_flag",
+          "feature_value": 0.0,
+          "contribution": 0.0
+        },
+        {
+          "feature": "negative_bill_months",
+          "feature_value": 0.0,
+          "contribution": 0.0
+        }
+      ],
+      "top_risk_decreasing_features": [
+        {
+          "feature": "max_pay_delay",
+          "feature_value": 0.0,
+          "contribution": -0.030296
+        },
+        {
+          "feature": "num_severe_delay_months",
+          "feature_value": 0.0,
+          "contribution": -0.028059
+        },
+        {
+          "feature": "num_delayed_months",
+          "feature_value": 0.0,
+          "contribution": -0.016778
+        },
+        {
+          "feature": "PAY_0",
+          "feature_value": -1.0,
+          "contribution": -0.012608
+        },
+        {
+          "feature": "utilization_m1",
+          "feature_value": 0.0469,
+          "contribution": -0.009163
+        }
+      ],
+      "limitation_note": "Saabas tree-path contributions describe associative model splits for this account only; they do not prove causal default drivers or legal adverse-action reason codes."
+    },
+    {
+      "case_id": "LC-03",
+      "case_type": "high_conf_false_positive",
+      "dataset_split": "validation",
+      "anonymized_row_ref": "VAL-IDX-1439",
+      "predicted_probability": 0.773624,
+      "base_value": 0.221303,
+      "threshold": 0.29,
+      "predicted_class": 1,
+      "actual_class": 0,
+      "outcome_bucket": "FP",
+      "additivity_error": 2.220446049250313e-16,
+      "top_risk_increasing_features": [
+        {
+          "feature": "PAY_0",
+          "feature_value": 2.0,
+          "contribution": 0.197045
+        },
+        {
+          "feature": "num_severe_delay_months",
+          "feature_value": 6.0,
+          "contribution": 0.105946
+        },
+        {
+          "feature": "max_pay_delay",
+          "feature_value": 2.0,
+          "contribution": 0.06365
+        },
+        {
+          "feature": "recent_delay_flag",
+          "feature_value": 1.0,
+          "contribution": 0.050329
+        },
+        {
+          "feature": "num_delayed_months",
+          "feature_value": 6.0,
+          "contribution": 0.034016
+        }
+      ],
+      "top_risk_decreasing_features": [
+        {
+          "feature": "bill_amt_mom_change_latest",
+          "feature_value": 697.0,
+          "contribution": -0.004032
+        },
+        {
+          "feature": "bill_amt_range",
+          "feature_value": 3919.0,
+          "contribution": -0.001315
+        },
+        {
+          "feature": "PAY_AMT3",
+          "feature_value": 2000.0,
+          "contribution": -0.001256
+        },
+        {
+          "feature": "pay_amt_std",
+          "feature_value": 1055.3041,
+          "contribution": -0.000997
+        },
+        {
+          "feature": "BILL_AMT5",
+          "feature_value": 28021.0,
+          "contribution": -0.000791
+        }
+      ],
+      "limitation_note": "Saabas tree-path contributions describe associative model splits for this account only; they do not prove causal default drivers or legal adverse-action reason codes."
+    },
+    {
+      "case_id": "LC-04",
+      "case_type": "high_conf_false_negative",
+      "dataset_split": "validation",
+      "anonymized_row_ref": "VAL-IDX-1850",
+      "predicted_probability": 0.068712,
+      "base_value": 0.221303,
+      "threshold": 0.29,
+      "predicted_class": 0,
+      "actual_class": 1,
+      "outcome_bucket": "FN",
+      "additivity_error": 1.1102230246251565e-16,
+      "top_risk_increasing_features": [
+        {
+          "feature": "avg_utilization",
+          "feature_value": 0.6131,
+          "contribution": 0.004333
+        },
+        {
+          "feature": "bill_amt_mom_change_latest",
+          "feature_value": -1875.0,
+          "contribution": 0.000448
+        },
+        {
+          "feature": "PAY_AMT5",
+          "feature_value": 3000.0,
+          "contribution": 0.000179
+        },
+        {
+          "feature": "pay_amt_mom_change_latest",
+          "feature_value": 460.0,
+          "contribution": 3.3e-05
+        },
+        {
+          "feature": "negative_bill_months",
+          "feature_value": 0.0,
+          "contribution": 0.0
+        }
+      ],
+      "top_risk_decreasing_features": [
+        {
+          "feature": "max_pay_delay",
+          "feature_value": 0.0,
+          "contribution": -0.030296
+        },
+        {
+          "feature": "num_severe_delay_months",
+          "feature_value": 0.0,
+          "contribution": -0.028145
+        },
+        {
+          "feature": "num_delayed_months",
+          "feature_value": 0.0,
+          "contribution": -0.016778
+        },
+        {
+          "feature": "PAY_0",
+          "feature_value": 0.0,
+          "contribution": -0.012675
+        },
+        {
+          "feature": "recent_delay_flag",
+          "feature_value": 0.0,
+          "contribution": -0.008483
+        }
+      ],
+      "limitation_note": "Saabas tree-path contributions describe associative model splits for this account only; they do not prove causal default drivers or legal adverse-action reason codes."
+    },
+    {
+      "case_id": "LC-05",
+      "case_type": "low_conf_above_threshold",
+      "dataset_split": "validation",
+      "anonymized_row_ref": "VAL-IDX-0250",
+      "predicted_probability": 0.290235,
+      "base_value": 0.221303,
+      "threshold": 0.29,
+      "predicted_class": 1,
+      "actual_class": 0,
+      "outcome_bucket": "FP",
+      "additivity_error": 5.551115123125783e-17,
+      "top_risk_increasing_features": [
+        {
+          "feature": "num_severe_delay_months",
+          "feature_value": 2.0,
+          "contribution": 0.089578
+        },
+        {
+          "feature": "max_pay_delay",
+          "feature_value": 2.0,
+          "contribution": 0.079483
+        },
+        {
+          "feature": "num_delayed_months",
+          "feature_value": 2.0,
+          "contribution": 0.036319
+        },
+        {
+          "feature": "PAY_5",
+          "feature_value": 2.0,
+          "contribution": 0.005851
+        },
+        {
+          "feature": "PAY_AMT4",
+          "feature_value": 0.0,
+          "contribution": 0.005733
+        }
+      ],
+      "top_risk_decreasing_features": [
+        {
+          "feature": "PAY_0",
+          "feature_value": 0.0,
+          "contribution": -0.065033
+        },
+        {
+          "feature": "recent_delay_flag",
+          "feature_value": 0.0,
+          "contribution": -0.052118
+        },
+        {
+          "feature": "PAY_2",
+          "feature_value": 0.0,
+          "contribution": -0.016094
+        },
+        {
+          "feature": "bill_amt_range",
+          "feature_value": 16572.0,
+          "contribution": -0.010396
+        },
+        {
+          "feature": "PAY_AMT1",
+          "feature_value": 5416.0,
+          "contribution": -0.006584
+        }
+      ],
+      "limitation_note": "Saabas tree-path contributions describe associative model splits for this account only; they do not prove causal default drivers or legal adverse-action reason codes."
+    },
+    {
+      "case_id": "LC-06",
+      "case_type": "low_conf_below_threshold",
+      "dataset_split": "validation",
+      "anonymized_row_ref": "VAL-IDX-3977",
+      "predicted_probability": 0.289847,
+      "base_value": 0.221303,
+      "threshold": 0.29,
+      "predicted_class": 0,
+      "actual_class": 1,
+      "outcome_bucket": "FN",
+      "additivity_error": 1.1102230246251565e-16,
+      "top_risk_increasing_features": [
+        {
+          "feature": "bill_amt_range",
+          "feature_value": 0.0,
+          "contribution": 0.056938
+        },
+        {
+          "feature": "max_bill_amt",
+          "feature_value": 0.0,
+          "contribution": 0.043951
+        },
+        {
+          "feature": "max_pay_amt",
+          "feature_value": 0.0,
+          "contribution": 0.024126
+        },
+        {
+          "feature": "avg_pay_amt",
+          "feature_value": 0.0,
+          "contribution": 0.023642
+        },
+        {
+          "feature": "avg_bill_amt",
+          "feature_value": 0.0,
+          "contribution": 0.022933
+        }
+      ],
+      "top_risk_decreasing_features": [
+        {
+          "feature": "LIMIT_BAL",
+          "feature_value": 100000.0,
+          "contribution": -0.035288
+        },
+        {
+          "feature": "max_pay_delay",
+          "feature_value": 0.0,
+          "contribution": -0.033278
+        },
+        {
+          "feature": "num_severe_delay_months",
+          "feature_value": 0.0,
+          "contribution": -0.028054
+        },
+        {
+          "feature": "PAY_0",
+          "feature_value": -2.0,
+          "contribution": -0.020375
+        },
+        {
+          "feature": "num_delayed_months",
+          "feature_value": 0.0,
+          "contribution": -0.019906
+        }
+      ],
+      "limitation_note": "Saabas tree-path contributions describe associative model splits for this account only; they do not prove causal default drivers or legal adverse-action reason codes."
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+feature_name,original_raw_name,feature_category,data_type,source_column,included_in_model,transformation_applied,reason_for_inclusion_or_exclusion
+ID,ID,Identifier,int64,ID,False,Excluded from all modeling & fairness calculations,Unique row key; zero predictive validity and risk of memorization.
+LIMIT_BAL,X1,Primary Predictive Feature,int64,X1,True,LR: median impute + StandardScaler | Tree: median impute,Approved financial predictor from UCI schema.
+SEX,X2,Demographic Fairness Attribute,int64,X2,False,"Preserved separately in fairness_{train,validation,test}.csv",Excluded from primary model per architecture; retained for bias auditing.
+EDUCATION,X3,Demographic Fairness Attribute,int64,X3,False,"Preserved separately in fairness_{train,validation,test}.csv",Excluded from primary model per architecture; retained for bias auditing.
+MARRIAGE,X4,Demographic Fairness Attribute,int64,X4,False,"Preserved separately in fairness_{train,validation,test}.csv",Excluded from primary model per architecture; retained for bias auditing.
+AGE,X5,Demographic Fairness Attribute,int64,X5,False,"Preserved separately in fairness_{train,validation,test}.csv",Excluded from primary model per architecture; retained for bias auditing.
+PAY_0,X6,Primary Predictive Feature,int64,X6,True,LR: most_frequent impute + OneHotEncoder(ignore) | Tree: most_frequent impute + ordinal int,Non-monotonic repayment history; strongest empirical association in EDA.
+PAY_2,X7,Primary Predictive Feature,int64,X7,True,LR: most_frequent impute + OneHotEncoder(ignore) | Tree: most_frequent impute + ordinal int,Non-monotonic repayment history; strongest empirical association in EDA.
+PAY_3,X8,Primary Predictive Feature,int64,X8,True,LR: most_frequent impute + OneHotEncoder(ignore) | Tree: most_frequent impute + ordinal int,Non-monotonic repayment history; strongest empirical association in EDA.
+PAY_4,X9,Primary Predictive Feature,int64,X9,True,LR: most_frequent impute + OneHotEncoder(ignore) | Tree: most_frequent impute + ordinal int,Non-monotonic repayment history; strongest empirical association in EDA.
+PAY_5,X10,Primary Predictive Feature,int64,X10,True,LR: most_frequent impute + OneHotEncoder(ignore) | Tree: most_frequent impute + ordinal int,Non-monotonic repayment history; strongest empirical association in EDA.
+PAY_6,X11,Primary Predictive Feature,int64,X11,True,LR: most_frequent impute + OneHotEncoder(ignore) | Tree: most_frequent impute + ordinal int,Non-monotonic repayment history; strongest empirical association in EDA.
+BILL_AMT1,X12,Primary Predictive Feature,int64,X12,True,LR: median impute + signed_log1p + StandardScaler | Tree: median impute,Approved financial predictor from UCI schema.
+BILL_AMT2,X13,Primary Predictive Feature,int64,X13,True,LR: median impute + signed_log1p + StandardScaler | Tree: median impute,Approved financial predictor from UCI schema.
+BILL_AMT3,X14,Primary Predictive Feature,int64,X14,True,LR: median impute + signed_log1p + StandardScaler | Tree: median impute,Approved financial predictor from UCI schema.
+BILL_AMT4,X15,Primary Predictive Feature,int64,X15,True,LR: median impute + signed_log1p + StandardScaler | Tree: median impute,Approved financial predictor from UCI schema.
+BILL_AMT5,X16,Primary Predictive Feature,int64,X16,True,LR: median impute + signed_log1p + StandardScaler | Tree: median impute,Approved financial predictor from UCI schema.
+BILL_AMT6,X17,Primary Predictive Feature,int64,X17,True,LR: median impute + signed_log1p + StandardScaler | Tree: median impute,Approved financial predictor from UCI schema.
+PAY_AMT1,X18,Primary Predictive Feature,int64,X18,True,LR: median impute + signed_log1p + StandardScaler | Tree: median impute,Approved financial predictor from UCI schema.
+PAY_AMT2,X19,Primary Predictive Feature,int64,X19,True,LR: median impute + signed_log1p + StandardScaler | Tree: median impute,Approved financial predictor from UCI schema.
+PAY_AMT3,X20,Primary Predictive Feature,int64,X20,True,LR: median impute + signed_log1p + StandardScaler | Tree: median impute,Approved financial predictor from UCI schema.
+PAY_AMT4,X21,Primary Predictive Feature,int64,X21,True,LR: median impute + signed_log1p + StandardScaler | Tree: median impute,Approved financial predictor from UCI schema.
+PAY_AMT5,X22,Primary Predictive Feature,int64,X22,True,LR: median impute + signed_log1p + StandardScaler | Tree: median impute,Approved financial predictor from UCI schema.
+PAY_AMT6,X23,Primary Predictive Feature,int64,X23,True,LR: median impute + signed_log1p + StandardScaler | Tree: median impute,Approved financial predictor from UCI schema.
+default_payment_next_month,Y,Target,int64,Y,False,"Separated into y_{train,validation,test} (1=default, 0=no default)",Prediction target (positive class = 1).
+avg_bill_amt,engineered,Engineered Feature,int64/float64,BILL_AMT1..6,True,LR: median impute + signed_log1p + StandardScaler | Tree: median impute,Retained over total_bill_amt to prevent exact 6x linear collinearity.
+max_bill_amt,engineered,Engineered Feature,int64/float64,BILL_AMT1..6,True,LR: median impute + signed_log1p + StandardScaler | Tree: median impute,Retained to capture peak exposure hidden by 6-month averaging.
+min_bill_amt,engineered,Engineered Feature,int64/float64,BILL_AMT1..6,True,LR: median impute + signed_log1p + StandardScaler | Tree: median impute,Retained to distinguish persistently high revolving floors from transient balances.
+bill_amt_range,engineered,Engineered Feature,int64/float64,BILL_AMT1..6,True,LR: median impute + signed_log1p + StandardScaler | Tree: median impute,Retained as a spend/balance volatility measure.
+all_zero_bill_flag,engineered,Engineered Feature,int64/float64,BILL_AMT1..6,True,LR: median impute + StandardScaler | Tree: median impute,Retained to preserve elevated-risk zero-activity cohort explicitly.
+avg_pay_amt,engineered,Engineered Feature,int64/float64,PAY_AMT1..6,True,LR: median impute + signed_log1p + StandardScaler | Tree: median impute,Retained over total_pay_amt to avoid exact linear redundancy.
+max_pay_amt,engineered,Engineered Feature,int64/float64,PAY_AMT1..6,True,LR: median impute + signed_log1p + StandardScaler | Tree: median impute,Retained with signed-log1p scaling for linear models.
+pay_amt_std,engineered,Engineered Feature,int64/float64,PAY_AMT1..6,True,LR: median impute + signed_log1p + StandardScaler | Tree: median impute,Retained alongside num_zero_pay_months to separate steady payers from all-zero accounts.
+num_zero_pay_months,engineered,Engineered Feature,int64/float64,PAY_AMT1..6,True,LR: median impute + StandardScaler | Tree: median impute,Retained (high empirical separation in Phase 03).
+all_zero_pay_flag,engineered,Engineered Feature,int64/float64,PAY_AMT1..6,True,LR: median impute + StandardScaler | Tree: median impute,Retained to isolate chronic zero-payment accounts explicitly.
+num_delayed_months,engineered,Engineered Feature,int64/float64,"PAY_0, PAY_2..6",True,LR: median impute + StandardScaler | Tree: median impute,Retained (strongest behavioral summary candidate from Phase 03).
+num_severe_delay_months,engineered,Engineered Feature,int64/float64,"PAY_0, PAY_2..6",True,LR: median impute + StandardScaler | Tree: median impute,Retained to isolate severe delinquency free of code-1 reporting asymmetry.
+max_pay_delay,engineered,Engineered Feature,int64/float64,"PAY_0, PAY_2..6",True,LR: median impute + StandardScaler | Tree: median impute,Retained clipped at 0 so undocumented non-monotonic codes are never treated linearly.
+recent_delay_flag,engineered,Engineered Feature,int64/float64,PAY_0,True,LR: median impute + StandardScaler | Tree: median impute,Retained for tree interpretability and recency focus.
+utilization_m1,engineered,Engineered Feature,float64,"BILL_AMT1, LIMIT_BAL",True,LR: median impute + StandardScaler | Tree: median impute,Retained unclipped so over-limit severity remains intact.
+avg_utilization,engineered,Engineered Feature,float64,"BILL_AMT1..6, LIMIT_BAL",True,LR: median impute + StandardScaler | Tree: median impute,Retained to complement point-in-time Sep utilization.
+over_limit_months,engineered,Engineered Feature,int64/float64,"BILL_AMT1..6, LIMIT_BAL",True,LR: median impute + StandardScaler | Tree: median impute,Retained to flag repeated over-limit stress explicitly.
+negative_bill_months,engineered,Engineered Feature,int64/float64,BILL_AMT1..6,True,LR: median impute + StandardScaler | Tree: median impute,Retained to preserve credit-adjustment context cleanly.
+lagged_pay_to_bill_mean,engineered,Engineered Feature,float64,"PAY_AMT1..5, BILL_AMT2..6",True,"LR: median impute + train-only [0, q99] clip + StandardScaler | Tree: median impute",Retained with strict denominator guard and train-only clipping in Config A.
+total_pay_to_bill_ratio,engineered,Engineered Feature,float64,"PAY_AMT1..6, BILL_AMT1..6",True,"LR: median impute + train-only [0, q99] clip + StandardScaler | Tree: median impute",Retained with strict denominator guard and all_zero_bill_flag companion.
+bill_amt_mom_change_latest,engineered,Engineered Feature,int64/float64,"BILL_AMT1, BILL_AMT2",True,LR: median impute + signed_log1p + StandardScaler | Tree: median impute,Retained (chronological order Sep - Aug verified).
+bill_amt_trend_apr_to_sep,engineered,Engineered Feature,float64,"BILL_AMT1, BILL_AMT6, LIMIT_BAL",True,LR: median impute + StandardScaler | Tree: median impute,Retained to capture normalized 6-month debt direction.
+pay_amt_mom_change_latest,engineered,Engineered Feature,int64/float64,"PAY_AMT1, PAY_AMT2",True,LR: median impute + signed_log1p + StandardScaler | Tree: median impute,Retained (chronological order Sep - Aug verified).
+pay_amt_trend_apr_to_sep,engineered,Engineered Feature,float64,"PAY_AMT1, PAY_AMT6, LIMIT_BAL",True,LR: median impute + StandardScaler | Tree: median impute,Retained to capture payment trajectory without zero-denominator risk.

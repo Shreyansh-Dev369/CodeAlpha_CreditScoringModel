@@ -1,0 +1,65 @@
+column,month,status_code,in_official_uci_summary,interpretation_note,count,pct_of_dataset,default_count,non_default_count,default_rate_pct,ci_95_low_pct,ci_95_high_pct,small_sample_flag
+PAY_6,Apr 2005,-2,False,Undocumented in UCI summary (secondary sources: no consumption / no bill due),4895,16.3167,981,3914,20.0409,18.9431,21.1856,False
+PAY_6,Apr 2005,-1,True,Official UCI: pay duly,5740,19.1333,975,4765,16.9861,16.0368,17.9795,False
+PAY_6,Apr 2005,0,False,Undocumented in UCI summary (secondary sources: revolving credit / min. paid on time),16286,54.2867,3069,13217,18.8444,18.2512,19.4523,False
+PAY_6,Apr 2005,2,True,Official UCI: 2-month delay,2766,9.22,1401,1365,50.6508,48.788,52.5117,False
+PAY_6,Apr 2005,3,True,Official UCI: 3-month delay,184,0.6133,118,66,64.1304,56.9766,70.7063,False
+PAY_6,Apr 2005,4,True,Official UCI: 4-month delay,49,0.1633,31,18,63.2653,49.2671,75.3348,True
+PAY_6,Apr 2005,5,True,Official UCI: 5-month delay,13,0.0433,7,6,53.8462,29.1438,76.7939,True
+PAY_6,Apr 2005,6,True,Official UCI: 6-month delay,19,0.0633,14,5,73.6842,51.2084,88.1936,True
+PAY_6,Apr 2005,7,True,Official UCI: 7-month delay,46,0.1533,38,8,82.6087,69.2766,90.9142,True
+PAY_6,Apr 2005,8,True,Official UCI: 8-month delay,2,0.0067,2,0,100.0,34.238,100.0,True
+PAY_5,May 2005,-2,False,Undocumented in UCI summary (secondary sources: no consumption / no bill due),4546,15.1533,895,3651,19.6876,18.5575,20.8689,False
+PAY_5,May 2005,-1,True,Official UCI: pay duly,5539,18.4633,897,4642,16.1943,15.2476,17.1878,False
+PAY_5,May 2005,0,False,Undocumented in UCI summary (secondary sources: revolving credit / min. paid on time),16947,56.49,3195,13752,18.8529,18.2711,19.4488,False
+PAY_5,May 2005,2,True,Official UCI: 2-month delay,2626,8.7533,1423,1203,54.1889,52.2785,56.087,False
+PAY_5,May 2005,3,True,Official UCI: 3-month delay,178,0.5933,113,65,63.4831,56.1945,70.2022,False
+PAY_5,May 2005,4,True,Official UCI: 4-month delay,84,0.28,51,33,60.7143,50.0218,70.4697,True
+PAY_5,May 2005,5,True,Official UCI: 5-month delay,17,0.0567,10,7,58.8235,36.0054,78.3889,True
+PAY_5,May 2005,6,True,Official UCI: 6-month delay,4,0.0133,3,1,75.0,30.0642,95.4413,True
+PAY_5,May 2005,7,True,Official UCI: 7-month delay,58,0.1933,48,10,82.7586,71.0917,90.3557,True
+PAY_5,May 2005,8,True,Official UCI: 8-month delay,1,0.0033,1,0,100.0,20.6549,100.0,True
+PAY_4,Jun 2005,-2,False,Undocumented in UCI summary (secondary sources: no consumption / no bill due),4348,14.4933,837,3511,19.2502,18.1057,20.4491,False
+PAY_4,Jun 2005,-1,True,Official UCI: pay duly,5687,18.9567,904,4783,15.8959,14.9687,16.8692,False
+PAY_4,Jun 2005,0,False,Undocumented in UCI summary (secondary sources: revolving credit / min. paid on time),16455,54.85,3016,13439,18.3288,17.745,18.9273,False
+PAY_4,Jun 2005,1,True,Official UCI: 1-month delay,2,0.0067,1,1,50.0,9.4531,90.5469,True
+PAY_4,Jun 2005,2,True,Official UCI: 2-month delay,3159,10.53,1653,1506,52.3267,50.5832,54.0645,False
+PAY_4,Jun 2005,3,True,Official UCI: 3-month delay,180,0.6,110,70,61.1111,53.8282,67.9297,False
+PAY_4,Jun 2005,4,True,Official UCI: 4-month delay,69,0.23,46,23,66.6667,54.9265,76.6489,True
+PAY_4,Jun 2005,5,True,Official UCI: 5-month delay,35,0.1167,18,17,51.4286,35.5688,67.0058,True
+PAY_4,Jun 2005,6,True,Official UCI: 6-month delay,5,0.0167,2,3,40.0,11.7621,76.9276,True
+PAY_4,Jun 2005,7,True,Official UCI: 7-month delay,58,0.1933,48,10,82.7586,71.0917,90.3557,True
+PAY_4,Jun 2005,8,True,Official UCI: 8-month delay,2,0.0067,1,1,50.0,9.4531,90.5469,True
+PAY_3,Jul 2005,-2,False,Undocumented in UCI summary (secondary sources: no consumption / no bill due),4085,13.6167,757,3328,18.5312,17.3695,19.7521,False
+PAY_3,Jul 2005,-1,True,Official UCI: pay duly,5938,19.7933,926,5012,15.5945,14.694,16.5395,False
+PAY_3,Jul 2005,0,False,Undocumented in UCI summary (secondary sources: revolving credit / min. paid on time),15764,52.5467,2751,13013,17.4512,16.8666,18.0516,False
+PAY_3,Jul 2005,1,True,Official UCI: 1-month delay,4,0.0133,1,3,25.0,4.5587,69.9358,True
+PAY_3,Jul 2005,2,True,Official UCI: 2-month delay,3819,12.73,1969,1850,51.558,49.9722,53.1406,False
+PAY_3,Jul 2005,3,True,Official UCI: 3-month delay,240,0.8,138,102,57.5,51.176,63.5877,False
+PAY_3,Jul 2005,4,True,Official UCI: 4-month delay,76,0.2533,44,32,57.8947,46.6784,68.3514,True
+PAY_3,Jul 2005,5,True,Official UCI: 5-month delay,21,0.07,12,9,57.1429,36.5466,75.53,True
+PAY_3,Jul 2005,6,True,Official UCI: 6-month delay,23,0.0767,14,9,60.8696,40.7855,77.8424,True
+PAY_3,Jul 2005,7,True,Official UCI: 7-month delay,27,0.09,22,5,81.4815,63.3013,91.8193,True
+PAY_3,Jul 2005,8,True,Official UCI: 8-month delay,3,0.01,2,1,66.6667,20.766,93.8508,True
+PAY_2,Aug 2005,-2,False,Undocumented in UCI summary (secondary sources: no consumption / no bill due),3782,12.6067,691,3091,18.2708,17.0716,19.5343,False
+PAY_2,Aug 2005,-1,True,Official UCI: pay duly,6050,20.1667,966,5084,15.9669,15.0656,16.9115,False
+PAY_2,Aug 2005,0,False,Undocumented in UCI summary (secondary sources: revolving credit / min. paid on time),15730,52.4333,2503,13227,15.9123,15.349,16.4922,False
+PAY_2,Aug 2005,1,True,Official UCI: 1-month delay,28,0.0933,5,23,17.8571,7.8785,35.5914,True
+PAY_2,Aug 2005,2,True,Official UCI: 2-month delay,3927,13.09,2184,1743,55.615,54.0563,57.1627,False
+PAY_2,Aug 2005,3,True,Official UCI: 3-month delay,326,1.0867,201,125,61.6564,56.2717,66.7697,False
+PAY_2,Aug 2005,4,True,Official UCI: 4-month delay,99,0.33,50,49,50.5051,40.8232,60.1492,True
+PAY_2,Aug 2005,5,True,Official UCI: 5-month delay,25,0.0833,15,10,60.0,40.7395,76.5967,True
+PAY_2,Aug 2005,6,True,Official UCI: 6-month delay,12,0.04,9,3,75.0,46.7695,91.1058,True
+PAY_2,Aug 2005,7,True,Official UCI: 7-month delay,20,0.0667,12,8,60.0,38.6582,78.1193,True
+PAY_2,Aug 2005,8,True,Official UCI: 8-month delay,1,0.0033,0,1,0.0,0.0,79.3451,True
+PAY_0,Sep 2005,-2,False,Undocumented in UCI summary (secondary sources: no consumption / no bill due),2759,9.1967,365,2394,13.2294,12.0162,14.545,False
+PAY_0,Sep 2005,-1,True,Official UCI: pay duly,5686,18.9533,954,4732,16.7781,15.8293,17.7717,False
+PAY_0,Sep 2005,0,False,Undocumented in UCI summary (secondary sources: revolving credit / min. paid on time),14737,49.1233,1888,12849,12.8113,12.2814,13.3606,False
+PAY_0,Sep 2005,1,True,Official UCI: 1-month delay,3688,12.2933,1252,2436,33.9479,32.4371,35.4922,False
+PAY_0,Sep 2005,2,True,Official UCI: 2-month delay,2667,8.89,1844,823,69.1414,67.3618,70.8658,False
+PAY_0,Sep 2005,3,True,Official UCI: 3-month delay,322,1.0733,244,78,75.7764,70.8107,80.1343,False
+PAY_0,Sep 2005,4,True,Official UCI: 4-month delay,76,0.2533,52,24,68.4211,57.3004,77.7691,True
+PAY_0,Sep 2005,5,True,Official UCI: 5-month delay,26,0.0867,13,13,50.0,32.0606,67.9394,True
+PAY_0,Sep 2005,6,True,Official UCI: 6-month delay,11,0.0367,6,5,54.5455,28.0092,78.7287,True
+PAY_0,Sep 2005,7,True,Official UCI: 7-month delay,9,0.03,7,2,77.7778,45.2589,93.6775,True
+PAY_0,Sep 2005,8,True,Official UCI: 8-month delay,19,0.0633,11,8,57.8947,36.2759,76.8581,True

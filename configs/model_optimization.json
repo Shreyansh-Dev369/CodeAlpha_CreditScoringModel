@@ -1,0 +1,183 @@
+{
+  "phase": "06",
+  "project": "CodeAlpha_CreditScoringModel",
+  "random_state": 42,
+  "decision_threshold": 0.50,
+  "refit_metric": "pr_auc",
+  "cv": {
+    "strategy": "StratifiedKFold",
+    "n_splits": 5,
+    "shuffle": true,
+    "random_state": 42
+  },
+  "data_dir": "data/processed/phase_04",
+  "baseline_models_dir": "models/baseline",
+  "models_dir": "models/optimized",
+  "figures_dir": "reports/figures/phase_06",
+  "experiments_csv": "reports/phase_06_optimization_experiments.csv",
+  "target_column": "default_payment_next_month",
+  "dataset_version": "uci_350_phase_04_v1",
+  "feature_sets": {
+    "raw_19": {
+      "description": "Original 19 approved financial columns (LIMIT_BAL, PAY_*, BILL_AMT*, PAY_AMT*)",
+      "include_engineered": false
+    },
+    "engineered_43": {
+      "description": "Full Phase 04 set (19 raw + 24 stateless engineered features)",
+      "include_engineered": true
+    },
+    "core_33": {
+      "description": "Domain-reduced set keeping LIMIT_BAL, PAY_0/2..6, BILL_AMT1, PAY_AMT1 + 24 engineered (drops collinear BILL_AMT2..6 and PAY_AMT2..6 levels)",
+      "include_engineered": true,
+      "drop_raw_lags": ["BILL_AMT2", "BILL_AMT3", "BILL_AMT4", "BILL_AMT5", "BILL_AMT6", "PAY_AMT2", "PAY_AMT3", "PAY_AMT4", "PAY_AMT5", "PAY_AMT6"]
+    }
+  },
+  "experiments": [
+    {
+      "experiment_id": "P06-01-logreg-opt-unweighted",
+      "baseline_ref_id": "P05-03-logreg-baseline",
+      "model_name": "LogisticRegression (opt, unweighted)",
+      "family": "logistic_regression",
+      "class_weight_mode": "none",
+      "feature_set": "engineered_43",
+      "preprocessing_config": "config_a_logreg",
+      "search_method": "GridSearchCV",
+      "n_iter": null,
+      "param_grid": [
+        {
+          "classifier__solver": ["lbfgs"],
+          "classifier__l1_ratio": [0.0],
+          "classifier__alpha": [0.1, 1.0, 10.0, 50.0, 100.0],
+          "classifier__class_weight": [null],
+          "classifier__max_iter": [2000]
+        },
+        {
+          "classifier__solver": ["saga"],
+          "classifier__l1_ratio": [0.5, 1.0],
+          "classifier__alpha": [1.0, 10.0, 50.0],
+          "classifier__class_weight": [null],
+          "classifier__max_iter": [3000],
+          "classifier__tol": [0.001],
+          "classifier__random_state": [42]
+        }
+      ]
+    },
+    {
+      "experiment_id": "P06-02-logreg-opt-balanced",
+      "baseline_ref_id": "P05-04-logreg-balanced",
+      "model_name": "LogisticRegression (opt, balanced)",
+      "family": "logistic_regression",
+      "class_weight_mode": "balanced",
+      "feature_set": "engineered_43",
+      "preprocessing_config": "config_a_logreg",
+      "search_method": "GridSearchCV",
+      "n_iter": null,
+      "param_grid": [
+        {
+          "classifier__solver": ["lbfgs"],
+          "classifier__l1_ratio": [0.0],
+          "classifier__alpha": [0.1, 1.0, 10.0, 50.0, 100.0],
+          "classifier__class_weight": ["balanced"],
+          "classifier__max_iter": [2000]
+        },
+        {
+          "classifier__solver": ["saga"],
+          "classifier__l1_ratio": [0.5, 1.0],
+          "classifier__alpha": [1.0, 10.0, 50.0],
+          "classifier__class_weight": ["balanced"],
+          "classifier__max_iter": [3000],
+          "classifier__tol": [0.001],
+          "classifier__random_state": [42]
+        }
+      ]
+    },
+    {
+      "experiment_id": "P06-03-dtree-opt-unweighted",
+      "baseline_ref_id": "P05-05-dtree-baseline",
+      "model_name": "DecisionTree (opt, unweighted)",
+      "family": "decision_tree",
+      "class_weight_mode": "none",
+      "feature_set": "engineered_43",
+      "preprocessing_config": "config_b_tree_ordinal",
+      "search_method": "RandomizedSearchCV",
+      "n_iter": 24,
+      "param_distributions": {
+        "classifier__criterion": ["gini", "entropy"],
+        "classifier__max_depth": [4, 5, 6, 8, 10],
+        "classifier__min_samples_split": [20, 40, 80],
+        "classifier__min_samples_leaf": [10, 25, 50, 80],
+        "classifier__max_features": [null, "sqrt", 0.6],
+        "classifier__ccp_alpha": [0.0, 0.0002, 0.0005, 0.001, 0.002],
+        "classifier__class_weight": [null],
+        "classifier__random_state": [42]
+      }
+    },
+    {
+      "experiment_id": "P06-04-dtree-opt-balanced",
+      "baseline_ref_id": "P05-06-dtree-balanced",
+      "model_name": "DecisionTree (opt, balanced)",
+      "family": "decision_tree",
+      "class_weight_mode": "balanced",
+      "feature_set": "engineered_43",
+      "preprocessing_config": "config_b_tree_ordinal",
+      "search_method": "RandomizedSearchCV",
+      "n_iter": 24,
+      "param_distributions": {
+        "classifier__criterion": ["gini", "entropy"],
+        "classifier__max_depth": [4, 5, 6, 8, 10],
+        "classifier__min_samples_split": [20, 40, 80],
+        "classifier__min_samples_leaf": [10, 25, 50, 80],
+        "classifier__max_features": [null, "sqrt", 0.6],
+        "classifier__ccp_alpha": [0.0, 0.0002, 0.0005, 0.001, 0.002],
+        "classifier__class_weight": ["balanced"],
+        "classifier__random_state": [42]
+      }
+    },
+    {
+      "experiment_id": "P06-05-rf-opt-unweighted",
+      "baseline_ref_id": "P05-07-rf-baseline",
+      "model_name": "RandomForest (opt, unweighted)",
+      "family": "random_forest",
+      "class_weight_mode": "none",
+      "feature_set": "engineered_43",
+      "preprocessing_config": "config_b_tree_ordinal",
+      "search_method": "RandomizedSearchCV",
+      "n_iter": 18,
+      "param_distributions": {
+        "classifier__n_estimators": [200, 300],
+        "classifier__criterion": ["gini", "entropy"],
+        "classifier__max_depth": [6, 8, 10, 12],
+        "classifier__min_samples_split": [10, 20, 40],
+        "classifier__min_samples_leaf": [5, 10, 20, 35],
+        "classifier__max_features": ["sqrt", "log2", 0.25, 0.4],
+        "classifier__bootstrap": [true],
+        "classifier__class_weight": [null],
+        "classifier__random_state": [42],
+        "classifier__n_jobs": [-1]
+      }
+    },
+    {
+      "experiment_id": "P06-06-rf-opt-balanced",
+      "baseline_ref_id": "P05-08-rf-balanced",
+      "model_name": "RandomForest (opt, balanced)",
+      "family": "random_forest",
+      "class_weight_mode": "balanced",
+      "feature_set": "engineered_43",
+      "preprocessing_config": "config_b_tree_ordinal",
+      "search_method": "RandomizedSearchCV",
+      "n_iter": 18,
+      "param_distributions": {
+        "classifier__n_estimators": [200, 300],
+        "classifier__criterion": ["gini", "entropy"],
+        "classifier__max_depth": [6, 8, 10, 12],
+        "classifier__min_samples_split": [10, 20, 40],
+        "classifier__min_samples_leaf": [5, 10, 20, 35],
+        "classifier__max_features": ["sqrt", "log2", 0.25, 0.4],
+        "classifier__bootstrap": [true],
+        "classifier__class_weight": ["balanced"],
+        "classifier__random_state": [42],
+        "classifier__n_jobs": [-1]
+      }
+    }
+  ]
+}

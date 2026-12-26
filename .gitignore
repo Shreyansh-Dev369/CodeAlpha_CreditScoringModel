@@ -1,0 +1,64 @@
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+
+# Raw and processed datasets (re-download or regenerate via documented workflow)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# Trained model artifacts and large binary outputs
+artifacts/*
+!artifacts/.gitkeep
+!artifacts/explainability/
+!artifacts/explainability/**
+*.joblib
+*.pkl
+*.pickle
+# Allowlist frozen final inference bundle so fresh clones can run app.py and CI tests
+!models/final/final_credit_scoring_pipeline.joblib
+
+# Environment variables and secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Streamlit local secrets / config
+.streamlit/secrets.toml
+
+# Local temp / pip cache (keep off C: if redirected to D:)
+.pip_cache/
+.tmp/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp

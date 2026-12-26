@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality-and-tests:
+    name: Lint, Type-Check & Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Verify essential repository structure
+        run: |
+          python -c "
+          from pathlib import Path
+          required = [
+              'app.py',
+              'README.md',
+              'requirements.txt',
+              'pyproject.toml',
+              'LICENSE',
+              'data/README.md',
+              'models/final/final_credit_scoring_pipeline.joblib',
+              'models/final/final_model_config.json',
+              'models/final/final_model_metadata.json',
+              'models/final/final_feature_schema.json',
+              'models/final/final_threshold_config.json',
+              'models/final/test_evaluation_lock.json',
+              'artifacts/explainability/feature_importance.csv',
+              'artifacts/explainability/grouped_feature_importance.csv',
+              'artifacts/explainability/explanation_outputs/saabas_validation.json',
+              'reports/model_card.md',
+              'reports/fairness/fairness_audit.md',
+          ]
+          missing = [p for p in required if not Path(p).is_file()]
+          assert not missing, f'Missing required files: {missing}'
+          print(f'All {len(required)} required files verified.')
+          "
+
+      - name: Verify core module imports
+        run: |
+          python -c "
+          import src.config
+          import src.data.acquisition
+          import src.data.validation
+          import src.features.feature_engineering
+          import src.preprocessing.pipelines
+          import src.preprocessing.splitting
+          import src.models.model_factory
+          import src.models.final_evaluation
+          import src.evaluation.calibration_and_threshold
+          import src.explainability.explainer
+          import src.fairness.audit
+          import src.app.config
+          import src.app.model_loader
+          import src.app.input_validation
+          import src.app.prediction_service
+          import src.app.ui_components
+          print('All core modules imported cleanly.')
+          "
+
+      - name: Run Ruff lint
+        run: ruff check .
+
+      - name: Run Mypy type checks
+        run: mypy src app.py tests
+
+      - name: Run Pytest suite
+        env:
+          MPLBACKEND: Agg
+          STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
+        run: pytest

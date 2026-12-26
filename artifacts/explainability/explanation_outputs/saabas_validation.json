@@ -1,0 +1,17 @@
+{
+  "generated_at_utc": "2026-12-25T12:33:16.263833+00:00",
+  "dataset_split": "validation",
+  "n_samples": 4500,
+  "n_features": 43,
+  "schema_matches_frozen": true,
+  "forbidden_features_absent": true,
+  "n_estimators": 300,
+  "base_value": 0.2213027,
+  "max_additivity_error": 9.992007221626409e-16,
+  "additivity_tolerance": 1e-10,
+  "additivity_passed": true,
+  "permutation_repeats": 10,
+  "random_state": 42,
+  "test_set_accessed": false,
+  "shap_status": "shap package not installed in environment; drive C: reports 0 GB free so environment was kept unchanged. Exact pure-NumPy Saabas tree-path decomposition plus permutation & grouped permutation importance were used instead."
+}

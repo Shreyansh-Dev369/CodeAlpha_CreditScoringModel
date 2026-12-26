@@ -1,0 +1,9 @@
+experiment_id,model_name,accuracy_mean,accuracy_std,precision_mean,precision_std,recall_mean,recall_std,f1_mean,f1_std,roc_auc_mean,roc_auc_std,pr_auc_mean,pr_auc_std,balanced_accuracy_mean,balanced_accuracy_std
+P05-01-dummy-most-frequent,DummyClassifier (most_frequent),0.77881,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.5,0.0,0.22119,0.0,0.5,0.0
+P05-02-dummy-prior,DummyClassifier (prior),0.77881,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.5,0.0,0.22119,0.0,0.5,0.0
+P05-03-logreg-baseline,LogisticRegression (unweighted),0.82019,0.004901,0.676038,0.024088,0.360172,0.014232,0.469749,0.014163,0.78009,0.009262,0.55046,0.013169,0.655506,0.007105
+P05-04-logreg-balanced,LogisticRegression (balanced),0.758143,0.005633,0.46569,0.009089,0.6338,0.023747,0.536779,0.012544,0.780917,0.00872,0.547096,0.01276,0.713629,0.010427
+P05-05-dtree-baseline,"DecisionTree (unweighted, depth=8)",0.809238,0.006125,0.622263,0.023017,0.350269,0.026086,0.447856,0.025016,0.754589,0.013642,0.503216,0.018465,0.64493,0.012482
+P05-06-dtree-balanced,"DecisionTree (balanced, depth=8)",0.729952,0.021112,0.42727,0.027439,0.625404,0.041074,0.506263,0.011722,0.748379,0.011505,0.514235,0.013934,0.692525,0.009071
+P05-07-rf-baseline,"RandomForest (unweighted, 200 trees)",0.821952,0.006418,0.676713,0.026505,0.37395,0.019799,0.481505,0.020595,0.784953,0.010592,0.560993,0.01579,0.66157,0.01051
+P05-08-rf-balanced,"RandomForest (balanced, 200 trees)",0.775905,0.007601,0.494732,0.014257,0.594403,0.013646,0.539933,0.012346,0.783862,0.011284,0.560407,0.016239,0.710928,0.008456

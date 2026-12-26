@@ -1,0 +1,977 @@
+{
+  "acquisition": {
+    "dataset_name": "Default of Credit Card Clients",
+    "official_page_url": "https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients",
+    "source_url": "https://archive.ics.uci.edu/static/public/350/data.csv",
+    "doi": "10.24432/C55S3H",
+    "doi_url": "https://doi.org/10.24432/C55S3H",
+    "license": "CC BY 4.0",
+    "retrieved_at_utc": "2026-12-25T11:24:20.630415+00:00",
+    "file_format": "CSV",
+    "local_filename": "default_of_credit_card_clients.csv",
+    "file_size_bytes": 2897080,
+    "sha256": "45BCF4DF62FF2E237A74EB155CABFB4BBBC171219A0637DAEF44FDAD07503DD0",
+    "status": "verified_existing"
+  },
+  "row_count": 30000,
+  "column_count": 25,
+  "memory_usage_bytes": 6000132,
+  "processed_sha256": "53AA6200256BE217C95EF227731905CB563907988D6E5B2C7D4647CDD88FE997",
+  "processed_matches_raw": true,
+  "validation": {
+    "is_valid": true,
+    "error_count": 0,
+    "warning_count": 21,
+    "summary": {
+      "row_count": 30000,
+      "column_count": 25,
+      "detected_schema": "semantic",
+      "missing_value_total": 0,
+      "missing_by_column": {},
+      "exact_duplicate_rows": 0,
+      "duplicate_ids": 0,
+      "feature_target_duplicate_rows_excl_id": 35,
+      "target_distribution": {
+        "0": 23364,
+        "1": 6636
+      }
+    },
+    "issues": [
+      {
+        "check": "duplicate_feature_target_excl_id",
+        "severity": "warning",
+        "message": "Detected 35 duplicate rows when excluding 'ID' (do not drop automatically before inspecting inactive accounts).",
+        "column": null,
+        "count": 35,
+        "details": {}
+      },
+      {
+        "check": "unexpected_category",
+        "severity": "warning",
+        "message": "Column 'EDUCATION' contains undocumented codes [0, 5, 6] outside documented [1, 2, 3, 4].",
+        "column": "EDUCATION",
+        "count": 345,
+        "details": {
+          "code_counts": {
+            "0": 14,
+            "5": 280,
+            "6": 51
+          }
+        }
+      },
+      {
+        "check": "unexpected_category",
+        "severity": "warning",
+        "message": "Column 'MARRIAGE' contains undocumented codes [0] outside documented [1, 2, 3].",
+        "column": "MARRIAGE",
+        "count": 54,
+        "details": {
+          "code_counts": {
+            "0": 54
+          }
+        }
+      },
+      {
+        "check": "undocumented_category",
+        "severity": "warning",
+        "message": "Column 'PAY_0' contains codes [-2, 0] omitted from UCI's brief variable_info text.",
+        "column": "PAY_0",
+        "count": 17496,
+        "details": {
+          "code_counts": {
+            "-2": 2759,
+            "0": 14737
+          }
+        }
+      },
+      {
+        "check": "undocumented_category",
+        "severity": "warning",
+        "message": "Column 'PAY_2' contains codes [-2, 0] omitted from UCI's brief variable_info text.",
+        "column": "PAY_2",
+        "count": 19512,
+        "details": {
+          "code_counts": {
+            "-2": 3782,
+            "0": 15730
+          }
+        }
+      },
+      {
+        "check": "undocumented_category",
+        "severity": "warning",
+        "message": "Column 'PAY_3' contains codes [-2, 0] omitted from UCI's brief variable_info text.",
+        "column": "PAY_3",
+        "count": 19849,
+        "details": {
+          "code_counts": {
+            "-2": 4085,
+            "0": 15764
+          }
+        }
+      },
+      {
+        "check": "undocumented_category",
+        "severity": "warning",
+        "message": "Column 'PAY_4' contains codes [-2, 0] omitted from UCI's brief variable_info text.",
+        "column": "PAY_4",
+        "count": 20803,
+        "details": {
+          "code_counts": {
+            "-2": 4348,
+            "0": 16455
+          }
+        }
+      },
+      {
+        "check": "undocumented_category",
+        "severity": "warning",
+        "message": "Column 'PAY_5' contains codes [-2, 0] omitted from UCI's brief variable_info text.",
+        "column": "PAY_5",
+        "count": 21493,
+        "details": {
+          "code_counts": {
+            "-2": 4546,
+            "0": 16947
+          }
+        }
+      },
+      {
+        "check": "undocumented_category",
+        "severity": "warning",
+        "message": "Column 'PAY_6' contains codes [-2, 0] omitted from UCI's brief variable_info text.",
+        "column": "PAY_6",
+        "count": 21181,
+        "details": {
+          "code_counts": {
+            "-2": 4895,
+            "0": 16286
+          }
+        }
+      },
+      {
+        "check": "negative_bill_amount",
+        "severity": "warning",
+        "message": "'BILL_AMT1' has 590 negative entries (possible credit balance, refund, or overpayment; not deleted).",
+        "column": "BILL_AMT1",
+        "count": 590,
+        "details": {}
+      },
+      {
+        "check": "over_limit_bill",
+        "severity": "warning",
+        "message": "'BILL_AMT1' exceeds 'LIMIT_BAL' in 2115 rows (possible fees, interest, or supplementary balance nuance).",
+        "column": "BILL_AMT1",
+        "count": 2115,
+        "details": {}
+      },
+      {
+        "check": "negative_bill_amount",
+        "severity": "warning",
+        "message": "'BILL_AMT2' has 669 negative entries (possible credit balance, refund, or overpayment; not deleted).",
+        "column": "BILL_AMT2",
+        "count": 669,
+        "details": {}
+      },
+      {
+        "check": "over_limit_bill",
+        "severity": "warning",
+        "message": "'BILL_AMT2' exceeds 'LIMIT_BAL' in 1940 rows (possible fees, interest, or supplementary balance nuance).",
+        "column": "BILL_AMT2",
+        "count": 1940,
+        "details": {}
+      },
+      {
+        "check": "negative_bill_amount",
+        "severity": "warning",
+        "message": "'BILL_AMT3' has 655 negative entries (possible credit balance, refund, or overpayment; not deleted).",
+        "column": "BILL_AMT3",
+        "count": 655,
+        "details": {}
+      },
+      {
+        "check": "over_limit_bill",
+        "severity": "warning",
+        "message": "'BILL_AMT3' exceeds 'LIMIT_BAL' in 1583 rows (possible fees, interest, or supplementary balance nuance).",
+        "column": "BILL_AMT3",
+        "count": 1583,
+        "details": {}
+      },
+      {
+        "check": "negative_bill_amount",
+        "severity": "warning",
+        "message": "'BILL_AMT4' has 675 negative entries (possible credit balance, refund, or overpayment; not deleted).",
+        "column": "BILL_AMT4",
+        "count": 675,
+        "details": {}
+      },
+      {
+        "check": "over_limit_bill",
+        "severity": "warning",
+        "message": "'BILL_AMT4' exceeds 'LIMIT_BAL' in 1018 rows (possible fees, interest, or supplementary balance nuance).",
+        "column": "BILL_AMT4",
+        "count": 1018,
+        "details": {}
+      },
+      {
+        "check": "negative_bill_amount",
+        "severity": "warning",
+        "message": "'BILL_AMT5' has 655 negative entries (possible credit balance, refund, or overpayment; not deleted).",
+        "column": "BILL_AMT5",
+        "count": 655,
+        "details": {}
+      },
+      {
+        "check": "over_limit_bill",
+        "severity": "warning",
+        "message": "'BILL_AMT5' exceeds 'LIMIT_BAL' in 820 rows (possible fees, interest, or supplementary balance nuance).",
+        "column": "BILL_AMT5",
+        "count": 820,
+        "details": {}
+      },
+      {
+        "check": "negative_bill_amount",
+        "severity": "warning",
+        "message": "'BILL_AMT6' has 688 negative entries (possible credit balance, refund, or overpayment; not deleted).",
+        "column": "BILL_AMT6",
+        "count": 688,
+        "details": {}
+      },
+      {
+        "check": "over_limit_bill",
+        "severity": "warning",
+        "message": "'BILL_AMT6' exceeds 'LIMIT_BAL' in 798 rows (possible fees, interest, or supplementary balance nuance).",
+        "column": "BILL_AMT6",
+        "count": 798,
+        "details": {}
+      }
+    ]
+  },
+  "target_distribution": {
+    "total": 30000,
+    "class_0_count": 23364,
+    "class_0_label": "No default next month",
+    "class_0_pct": 77.88,
+    "class_1_count": 6636,
+    "class_1_label": "Default next month",
+    "class_1_pct": 22.12,
+    "imbalance_ratio_neg_to_pos": 3.5208
+  },
+  "duplicates": {
+    "exact_full_row_duplicates": 0,
+    "duplicate_ids": 0,
+    "duplicates_excl_id_incl_target": 35,
+    "rows_in_dup_groups_excl_id_incl_target": 70,
+    "rows_sharing_identical_23_features": 108,
+    "unique_repeated_23_feature_profiles": 52,
+    "repeated_23_feature_rows_all_zero_bill_and_pay": 97,
+    "repeated_23_feature_profiles_conflicting_target": 21,
+    "rows_sharing_identical_19_financial_features": 951
+  },
+  "domain_anomalies": {
+    "sex_counts": {
+      "1": 11888,
+      "2": 18112
+    },
+    "education_counts": {
+      "0": 14,
+      "1": 10585,
+      "2": 14030,
+      "3": 4917,
+      "4": 123,
+      "5": 280,
+      "6": 51
+    },
+    "marriage_counts": {
+      "0": 54,
+      "1": 13659,
+      "2": 15964,
+      "3": 323
+    },
+    "pay_status_union_values": [
+      -2,
+      -1,
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "pay_status_counts": {
+      "PAY_0": {
+        "-2": 2759,
+        "-1": 5686,
+        "0": 14737,
+        "1": 3688,
+        "2": 2667,
+        "3": 322,
+        "4": 76,
+        "5": 26,
+        "6": 11,
+        "7": 9,
+        "8": 19
+      },
+      "PAY_2": {
+        "-2": 3782,
+        "-1": 6050,
+        "0": 15730,
+        "1": 28,
+        "2": 3927,
+        "3": 326,
+        "4": 99,
+        "5": 25,
+        "6": 12,
+        "7": 20,
+        "8": 1
+      },
+      "PAY_3": {
+        "-2": 4085,
+        "-1": 5938,
+        "0": 15764,
+        "1": 4,
+        "2": 3819,
+        "3": 240,
+        "4": 76,
+        "5": 21,
+        "6": 23,
+        "7": 27,
+        "8": 3
+      },
+      "PAY_4": {
+        "-2": 4348,
+        "-1": 5687,
+        "0": 16455,
+        "1": 2,
+        "2": 3159,
+        "3": 180,
+        "4": 69,
+        "5": 35,
+        "6": 5,
+        "7": 58,
+        "8": 2
+      },
+      "PAY_5": {
+        "-2": 4546,
+        "-1": 5539,
+        "0": 16947,
+        "2": 2626,
+        "3": 178,
+        "4": 84,
+        "5": 17,
+        "6": 4,
+        "7": 58,
+        "8": 1
+      },
+      "PAY_6": {
+        "-2": 4895,
+        "-1": 5740,
+        "0": 16286,
+        "2": 2766,
+        "3": 184,
+        "4": 49,
+        "5": 13,
+        "6": 19,
+        "7": 46,
+        "8": 2
+      }
+    },
+    "all_six_bills_zero_count": 866,
+    "all_six_payments_zero_count": 1432,
+    "bill_amount_checks": {
+      "BILL_AMT1": {
+        "negative_count": 590,
+        "zero_count": 2008,
+        "over_limit_count": 2115
+      },
+      "BILL_AMT2": {
+        "negative_count": 669,
+        "zero_count": 2506,
+        "over_limit_count": 1940
+      },
+      "BILL_AMT3": {
+        "negative_count": 655,
+        "zero_count": 2870,
+        "over_limit_count": 1583
+      },
+      "BILL_AMT4": {
+        "negative_count": 675,
+        "zero_count": 3195,
+        "over_limit_count": 1018
+      },
+      "BILL_AMT5": {
+        "negative_count": 655,
+        "zero_count": 3506,
+        "over_limit_count": 820
+      },
+      "BILL_AMT6": {
+        "negative_count": 688,
+        "zero_count": 4020,
+        "over_limit_count": 798
+      }
+    },
+    "pay_amount_checks": {
+      "PAY_AMT1": {
+        "negative_count": 0,
+        "zero_count": 5249
+      },
+      "PAY_AMT2": {
+        "negative_count": 0,
+        "zero_count": 5396
+      },
+      "PAY_AMT3": {
+        "negative_count": 0,
+        "zero_count": 5968
+      },
+      "PAY_AMT4": {
+        "negative_count": 0,
+        "zero_count": 6408
+      },
+      "PAY_AMT5": {
+        "negative_count": 0,
+        "zero_count": 6703
+      },
+      "PAY_AMT6": {
+        "negative_count": 0,
+        "zero_count": 7173
+      }
+    }
+  },
+  "outlier_stats": {
+    "LIMIT_BAL": {
+      "min": 10000.0,
+      "p1": 10000.0,
+      "p5": 20000.0,
+      "q1": 50000.0,
+      "median": 140000.0,
+      "q3": 240000.0,
+      "p95": 430000.0,
+      "p99": 500000.0,
+      "max": 1000000.0,
+      "mean": 167484.32,
+      "std": 129747.66,
+      "iqr": 190000.0,
+      "lower_fence": -235000.0,
+      "upper_fence": 525000.0,
+      "low_outlier_count": 0,
+      "high_outlier_count": 167,
+      "total_iqr_outliers": 167,
+      "iqr_outlier_pct": 0.56
+    },
+    "AGE": {
+      "min": 21.0,
+      "p1": 22.0,
+      "p5": 23.0,
+      "q1": 28.0,
+      "median": 34.0,
+      "q3": 41.0,
+      "p95": 53.0,
+      "p99": 60.0,
+      "max": 79.0,
+      "mean": 35.49,
+      "std": 9.22,
+      "iqr": 13.0,
+      "lower_fence": 8.5,
+      "upper_fence": 60.5,
+      "low_outlier_count": 0,
+      "high_outlier_count": 272,
+      "total_iqr_outliers": 272,
+      "iqr_outlier_pct": 0.91
+    },
+    "BILL_AMT1": {
+      "min": -165580.0,
+      "p1": -81.0,
+      "p5": 0.0,
+      "q1": 3558.75,
+      "median": 22381.5,
+      "q3": 67091.0,
+      "p95": 201203.05,
+      "p99": 350110.68,
+      "max": 964511.0,
+      "mean": 51223.33,
+      "std": 73635.86,
+      "iqr": 63532.25,
+      "lower_fence": -91739.62,
+      "upper_fence": 162389.38,
+      "low_outlier_count": 2,
+      "high_outlier_count": 2398,
+      "total_iqr_outliers": 2400,
+      "iqr_outlier_pct": 8.0
+    },
+    "BILL_AMT2": {
+      "min": -69777.0,
+      "p1": -200.0,
+      "p5": 0.0,
+      "q1": 2984.75,
+      "median": 21200.0,
+      "q3": 64006.25,
+      "p95": 194792.2,
+      "p99": 337495.28,
+      "max": 983931.0,
+      "mean": 49179.08,
+      "std": 71173.77,
+      "iqr": 61021.5,
+      "lower_fence": -88547.5,
+      "upper_fence": 155538.5,
+      "low_outlier_count": 0,
+      "high_outlier_count": 2395,
+      "total_iqr_outliers": 2395,
+      "iqr_outlier_pct": 7.98
+    },
+    "BILL_AMT3": {
+      "min": -157264.0,
+      "p1": -200.0,
+      "p5": 0.0,
+      "q1": 2666.25,
+      "median": 20088.5,
+      "q3": 60164.75,
+      "p95": 187821.05,
+      "p99": 325030.39,
+      "max": 1664089.0,
+      "mean": 47013.15,
+      "std": 69349.39,
+      "iqr": 57498.5,
+      "lower_fence": -83581.5,
+      "upper_fence": 146412.5,
+      "low_outlier_count": 1,
+      "high_outlier_count": 2468,
+      "total_iqr_outliers": 2469,
+      "iqr_outlier_pct": 8.23
+    },
+    "BILL_AMT4": {
+      "min": -170000.0,
+      "p1": -212.02,
+      "p5": 0.0,
+      "q1": 2326.75,
+      "median": 19052.0,
+      "q3": 54506.0,
+      "p95": 174333.35,
+      "p99": 304997.27,
+      "max": 891586.0,
+      "mean": 43262.95,
+      "std": 64332.86,
+      "iqr": 52179.25,
+      "lower_fence": -75942.12,
+      "upper_fence": 132774.88,
+      "low_outlier_count": 2,
+      "high_outlier_count": 2620,
+      "total_iqr_outliers": 2622,
+      "iqr_outlier_pct": 8.74
+    },
+    "BILL_AMT5": {
+      "min": -81334.0,
+      "p1": -232.01,
+      "p5": 0.0,
+      "q1": 1763.0,
+      "median": 18104.5,
+      "q3": 50190.5,
+      "p95": 165794.3,
+      "p99": 285868.33,
+      "max": 927171.0,
+      "mean": 40311.4,
+      "std": 60797.16,
+      "iqr": 48427.5,
+      "lower_fence": -70878.25,
+      "upper_fence": 122831.75,
+      "low_outlier_count": 1,
+      "high_outlier_count": 2724,
+      "total_iqr_outliers": 2725,
+      "iqr_outlier_pct": 9.08
+    },
+    "BILL_AMT6": {
+      "min": -339603.0,
+      "p1": -331.03,
+      "p5": 0.0,
+      "q1": 1256.0,
+      "median": 17071.0,
+      "q3": 49198.25,
+      "p95": 161912.0,
+      "p99": 279505.06,
+      "max": 961664.0,
+      "mean": 38871.76,
+      "std": 59554.11,
+      "iqr": 47942.25,
+      "lower_fence": -70657.38,
+      "upper_fence": 121111.62,
+      "low_outlier_count": 5,
+      "high_outlier_count": 2688,
+      "total_iqr_outliers": 2693,
+      "iqr_outlier_pct": 8.98
+    },
+    "PAY_AMT1": {
+      "min": 0.0,
+      "p1": 0.0,
+      "p5": 0.0,
+      "q1": 1000.0,
+      "median": 2100.0,
+      "q3": 5006.0,
+      "p95": 18428.2,
+      "p99": 66522.18,
+      "max": 873552.0,
+      "mean": 5663.58,
+      "std": 16563.28,
+      "iqr": 4006.0,
+      "lower_fence": -5009.0,
+      "upper_fence": 11015.0,
+      "low_outlier_count": 0,
+      "high_outlier_count": 2745,
+      "total_iqr_outliers": 2745,
+      "iqr_outlier_pct": 9.15
+    },
+    "PAY_AMT2": {
+      "min": 0.0,
+      "p1": 0.0,
+      "p5": 0.0,
+      "q1": 833.0,
+      "median": 2009.0,
+      "q3": 5000.0,
+      "p95": 19004.35,
+      "p99": 76651.02,
+      "max": 1684259.0,
+      "mean": 5921.16,
+      "std": 23040.87,
+      "iqr": 4167.0,
+      "lower_fence": -5417.5,
+      "upper_fence": 11250.5,
+      "low_outlier_count": 0,
+      "high_outlier_count": 2714,
+      "total_iqr_outliers": 2714,
+      "iqr_outlier_pct": 9.05
+    },
+    "PAY_AMT3": {
+      "min": 0.0,
+      "p1": 0.0,
+      "p5": 0.0,
+      "q1": 390.0,
+      "median": 1800.0,
+      "q3": 4505.0,
+      "p95": 17589.4,
+      "p99": 70000.0,
+      "max": 896040.0,
+      "mean": 5225.68,
+      "std": 17606.96,
+      "iqr": 4115.0,
+      "lower_fence": -5782.5,
+      "upper_fence": 10677.5,
+      "low_outlier_count": 0,
+      "high_outlier_count": 2598,
+      "total_iqr_outliers": 2598,
+      "iqr_outlier_pct": 8.66
+    },
+    "PAY_AMT4": {
+      "min": 0.0,
+      "p1": 0.0,
+      "p5": 0.0,
+      "q1": 296.0,
+      "median": 1500.0,
+      "q3": 4013.25,
+      "p95": 16014.95,
+      "p99": 67054.44,
+      "max": 621000.0,
+      "mean": 4826.08,
+      "std": 15666.16,
+      "iqr": 3717.25,
+      "lower_fence": -5279.88,
+      "upper_fence": 9589.12,
+      "low_outlier_count": 0,
+      "high_outlier_count": 2994,
+      "total_iqr_outliers": 2994,
+      "iqr_outlier_pct": 9.98
+    },
+    "PAY_AMT5": {
+      "min": 0.0,
+      "p1": 0.0,
+      "p5": 0.0,
+      "q1": 252.5,
+      "median": 1500.0,
+      "q3": 4031.5,
+      "p95": 16000.0,
+      "p99": 65607.56,
+      "max": 426529.0,
+      "mean": 4799.39,
+      "std": 15278.31,
+      "iqr": 3779.0,
+      "lower_fence": -5416.0,
+      "upper_fence": 9700.0,
+      "low_outlier_count": 0,
+      "high_outlier_count": 2945,
+      "total_iqr_outliers": 2945,
+      "iqr_outlier_pct": 9.82
+    },
+    "PAY_AMT6": {
+      "min": 0.0,
+      "p1": 0.0,
+      "p5": 0.0,
+      "q1": 117.75,
+      "median": 1500.0,
+      "q3": 4000.0,
+      "p95": 17343.8,
+      "p99": 82619.05,
+      "max": 528666.0,
+      "mean": 5215.5,
+      "std": 17777.47,
+      "iqr": 3882.25,
+      "lower_fence": -5705.62,
+      "upper_fence": 9823.38,
+      "low_outlier_count": 0,
+      "high_outlier_count": 2958,
+      "total_iqr_outliers": 2958,
+      "iqr_outlier_pct": 9.86
+    }
+  },
+  "column_overview": [
+    {
+      "column": "ID",
+      "dtype": "int64",
+      "role": "identifier",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 30000,
+      "min": 1,
+      "max": 30000
+    },
+    {
+      "column": "LIMIT_BAL",
+      "dtype": "int64",
+      "role": "primary_feature",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 81,
+      "min": 10000,
+      "max": 1000000
+    },
+    {
+      "column": "SEX",
+      "dtype": "int64",
+      "role": "fairness_audit",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 2,
+      "min": 1,
+      "max": 2
+    },
+    {
+      "column": "EDUCATION",
+      "dtype": "int64",
+      "role": "fairness_audit",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 7,
+      "min": 0,
+      "max": 6
+    },
+    {
+      "column": "MARRIAGE",
+      "dtype": "int64",
+      "role": "fairness_audit",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 4,
+      "min": 0,
+      "max": 3
+    },
+    {
+      "column": "AGE",
+      "dtype": "int64",
+      "role": "fairness_audit",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 56,
+      "min": 21,
+      "max": 79
+    },
+    {
+      "column": "PAY_0",
+      "dtype": "int64",
+      "role": "primary_feature",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 11,
+      "min": -2,
+      "max": 8
+    },
+    {
+      "column": "PAY_2",
+      "dtype": "int64",
+      "role": "primary_feature",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 11,
+      "min": -2,
+      "max": 8
+    },
+    {
+      "column": "PAY_3",
+      "dtype": "int64",
+      "role": "primary_feature",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 11,
+      "min": -2,
+      "max": 8
+    },
+    {
+      "column": "PAY_4",
+      "dtype": "int64",
+      "role": "primary_feature",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 11,
+      "min": -2,
+      "max": 8
+    },
+    {
+      "column": "PAY_5",
+      "dtype": "int64",
+      "role": "primary_feature",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 10,
+      "min": -2,
+      "max": 8
+    },
+    {
+      "column": "PAY_6",
+      "dtype": "int64",
+      "role": "primary_feature",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 10,
+      "min": -2,
+      "max": 8
+    },
+    {
+      "column": "BILL_AMT1",
+      "dtype": "int64",
+      "role": "primary_feature",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 22723,
+      "min": -165580,
+      "max": 964511
+    },
+    {
+      "column": "BILL_AMT2",
+      "dtype": "int64",
+      "role": "primary_feature",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 22346,
+      "min": -69777,
+      "max": 983931
+    },
+    {
+      "column": "BILL_AMT3",
+      "dtype": "int64",
+      "role": "primary_feature",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 22026,
+      "min": -157264,
+      "max": 1664089
+    },
+    {
+      "column": "BILL_AMT4",
+      "dtype": "int64",
+      "role": "primary_feature",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 21548,
+      "min": -170000,
+      "max": 891586
+    },
+    {
+      "column": "BILL_AMT5",
+      "dtype": "int64",
+      "role": "primary_feature",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 21010,
+      "min": -81334,
+      "max": 927171
+    },
+    {
+      "column": "BILL_AMT6",
+      "dtype": "int64",
+      "role": "primary_feature",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 20604,
+      "min": -339603,
+      "max": 961664
+    },
+    {
+      "column": "PAY_AMT1",
+      "dtype": "int64",
+      "role": "primary_feature",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 7943,
+      "min": 0,
+      "max": 873552
+    },
+    {
+      "column": "PAY_AMT2",
+      "dtype": "int64",
+      "role": "primary_feature",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 7899,
+      "min": 0,
+      "max": 1684259
+    },
+    {
+      "column": "PAY_AMT3",
+      "dtype": "int64",
+      "role": "primary_feature",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 7518,
+      "min": 0,
+      "max": 896040
+    },
+    {
+      "column": "PAY_AMT4",
+      "dtype": "int64",
+      "role": "primary_feature",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 6937,
+      "min": 0,
+      "max": 621000
+    },
+    {
+      "column": "PAY_AMT5",
+      "dtype": "int64",
+      "role": "primary_feature",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 6897,
+      "min": 0,
+      "max": 426529
+    },
+    {
+      "column": "PAY_AMT6",
+      "dtype": "int64",
+      "role": "primary_feature",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 6939,
+      "min": 0,
+      "max": 528666
+    },
+    {
+      "column": "default_payment_next_month",
+      "dtype": "int64",
+      "role": "target",
+      "missing_count": 0,
+      "missing_pct": 0.0,
+      "unique_count": 2,
+      "min": 0,
+      "max": 1
+    }
+  ]
+}

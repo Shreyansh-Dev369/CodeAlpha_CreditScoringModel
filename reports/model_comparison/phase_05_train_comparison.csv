@@ -1,0 +1,9 @@
+experiment_id,model_name,class_weight_mode,accuracy,precision,recall,f1,roc_auc,pr_auc,balanced_accuracy,specificity,mcc,brier_score,tn,fp,fn,tp
+P05-01-dummy-most-frequent,DummyClassifier (most_frequent),none,0.77881,0.0,0.0,0.0,0.5,0.22119,0.5,1.0,0.0,0.22119,16355,0,4645,0
+P05-02-dummy-prior,DummyClassifier (prior),none,0.77881,0.0,0.0,0.0,0.5,0.22119,0.5,1.0,0.0,0.172265,16355,0,4645,0
+P05-03-logreg-baseline,LogisticRegression (unweighted),none,0.822286,0.683702,0.36577,0.476578,0.785956,0.562201,0.658855,0.951941,0.408249,0.133006,15569,786,2946,1699
+P05-04-logreg-balanced,LogisticRegression (balanced),balanced,0.760667,0.469795,0.63789,0.541088,0.787118,0.556727,0.716713,0.795537,0.392434,0.179696,13011,3344,1682,2963
+P05-05-dtree-baseline,"DecisionTree (unweighted, depth=8)",none,0.833619,0.721261,0.403875,0.517803,0.812657,0.614434,0.679773,0.955671,0.453008,0.12415,15630,725,2769,1876
+P05-06-dtree-balanced,"DecisionTree (balanced, depth=8)",balanced,0.772476,0.489874,0.692573,0.573849,0.822586,0.592369,0.743871,0.79517,0.436663,0.16762,13005,3350,1428,3217
+P05-07-rf-baseline,"RandomForest (unweighted, 200 trees)",none,0.863286,0.838291,0.473197,0.604926,0.911488,0.785088,0.723636,0.974075,0.561597,0.098513,15931,424,2447,2198
+P05-08-rf-balanced,"RandomForest (balanced, 200 trees)",balanced,0.858524,0.642347,0.813132,0.71772,0.922209,0.793038,0.842274,0.871415,0.632787,0.124705,14252,2103,868,3777

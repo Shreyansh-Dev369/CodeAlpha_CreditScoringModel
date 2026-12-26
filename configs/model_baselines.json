@@ -1,0 +1,142 @@
+{
+  "phase": "05",
+  "project": "CodeAlpha_CreditScoringModel",
+  "random_state": 42,
+  "decision_threshold": 0.50,
+  "cv": {
+    "strategy": "StratifiedKFold",
+    "n_splits": 5,
+    "shuffle": true,
+    "random_state": 42
+  },
+  "data_dir": "data/processed/phase_04",
+  "models_dir": "models/baseline",
+  "figures_dir": "reports/figures/phase_05",
+  "experiments_csv": "reports/phase_05_experiments.csv",
+  "target_column": "default_payment_next_month",
+  "dataset_version": "uci_350_phase_04_v1",
+  "models": [
+    {
+      "experiment_id": "P05-01-dummy-most-frequent",
+      "model_name": "DummyClassifier (most_frequent)",
+      "family": "dummy",
+      "preprocessing_config": "config_b_tree_ordinal",
+      "class_weight_mode": "none",
+      "params": {
+        "strategy": "most_frequent"
+      },
+      "notes": "Majority-class accuracy-paradox floor; 0% expected default recall."
+    },
+    {
+      "experiment_id": "P05-02-dummy-prior",
+      "model_name": "DummyClassifier (prior)",
+      "family": "dummy",
+      "preprocessing_config": "config_b_tree_ordinal",
+      "class_weight_mode": "none",
+      "params": {
+        "strategy": "prior"
+      },
+      "notes": "Prior-probability reference (predicts train base rate for all rows)."
+    },
+    {
+      "experiment_id": "P05-03-logreg-baseline",
+      "model_name": "LogisticRegression (unweighted)",
+      "family": "logistic_regression",
+      "preprocessing_config": "config_a_logreg",
+      "class_weight_mode": "none",
+      "params": {
+        "solver": "lbfgs",
+        "C": 1.0,
+        "max_iter": 2000,
+        "class_weight": null,
+        "random_state": 42
+      },
+      "notes": "Interpretable linear baseline with OHE PAY_*, signed-log1p, train-only clip & scaling."
+    },
+    {
+      "experiment_id": "P05-04-logreg-balanced",
+      "model_name": "LogisticRegression (balanced)",
+      "family": "logistic_regression",
+      "preprocessing_config": "config_a_logreg",
+      "class_weight_mode": "balanced",
+      "params": {
+        "solver": "lbfgs",
+        "C": 1.0,
+        "max_iter": 2000,
+        "class_weight": "balanced",
+        "random_state": 42
+      },
+      "notes": "Separate class-weighting experiment evaluating minority recall vs precision/calibration."
+    },
+    {
+      "experiment_id": "P05-05-dtree-baseline",
+      "model_name": "DecisionTree (unweighted, depth=8)",
+      "family": "decision_tree",
+      "preprocessing_config": "config_b_tree_ordinal",
+      "class_weight_mode": "none",
+      "params": {
+        "criterion": "gini",
+        "max_depth": 8,
+        "min_samples_split": 20,
+        "min_samples_leaf": 10,
+        "class_weight": null,
+        "random_state": 42
+      },
+      "notes": "Controlled single-tree baseline (depth=8, min_leaf=10) on unscaled tree pipeline."
+    },
+    {
+      "experiment_id": "P05-06-dtree-balanced",
+      "model_name": "DecisionTree (balanced, depth=8)",
+      "family": "decision_tree",
+      "preprocessing_config": "config_b_tree_ordinal",
+      "class_weight_mode": "balanced",
+      "params": {
+        "criterion": "gini",
+        "max_depth": 8,
+        "min_samples_split": 20,
+        "min_samples_leaf": 10,
+        "class_weight": "balanced",
+        "random_state": 42
+      },
+      "notes": "Separate class-weighting experiment for controlled single decision tree."
+    },
+    {
+      "experiment_id": "P05-07-rf-baseline",
+      "model_name": "RandomForest (unweighted, 200 trees)",
+      "family": "random_forest",
+      "preprocessing_config": "config_b_tree_ordinal",
+      "class_weight_mode": "none",
+      "params": {
+        "n_estimators": 200,
+        "criterion": "gini",
+        "max_depth": 12,
+        "min_samples_split": 10,
+        "min_samples_leaf": 5,
+        "max_features": "sqrt",
+        "class_weight": null,
+        "random_state": 42,
+        "n_jobs": -1
+      },
+      "notes": "Bagged ensemble baseline (200 trees, depth=12) on unscaled tree pipeline."
+    },
+    {
+      "experiment_id": "P05-08-rf-balanced",
+      "model_name": "RandomForest (balanced, 200 trees)",
+      "family": "random_forest",
+      "preprocessing_config": "config_b_tree_ordinal",
+      "class_weight_mode": "balanced",
+      "params": {
+        "n_estimators": 200,
+        "criterion": "gini",
+        "max_depth": 12,
+        "min_samples_split": 10,
+        "min_samples_leaf": 5,
+        "max_features": "sqrt",
+        "class_weight": "balanced",
+        "random_state": 42,
+        "n_jobs": -1
+      },
+      "notes": "Separate class-weighting experiment for bagged tree ensemble."
+    }
+  ]
+}

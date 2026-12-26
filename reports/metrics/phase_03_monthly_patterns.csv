@@ -1,0 +1,7 @@
+month,pay_status_col,bill_amt_col,pay_amt_col,bill_mean,bill_median,bill_negative_count,bill_negative_pct,bill_zero_count,bill_zero_pct,over_limit_count,over_limit_pct,pay_amt_mean,pay_amt_median,pay_amt_zero_count,pay_amt_zero_pct,status_neg2_pct,status_neg1_pct,status_0_pct,status_ge1_pct,status_ge2_pct,default_rate_if_status_ge1_pct,default_rate_if_status_ge2_pct
+Apr 2005,PAY_6,BILL_AMT6,PAY_AMT6,38871.76,17071.0,688,2.29,4020,13.4,798,2.66,5215.5,1500.0,7173,23.91,16.32,19.13,54.29,10.26,10.26,52.32,52.32
+May 2005,PAY_5,BILL_AMT5,PAY_AMT5,40311.4,18104.5,655,2.18,3506,11.69,820,2.73,4799.39,1500.0,6703,22.34,15.15,18.46,56.49,9.89,9.89,55.56,55.56
+Jun 2005,PAY_4,BILL_AMT4,PAY_AMT4,43262.95,19052.0,675,2.25,3195,10.65,1018,3.39,4826.08,1500.0,6408,21.36,14.49,18.96,54.85,11.7,11.69,53.53,53.53
+Jul 2005,PAY_3,BILL_AMT3,PAY_AMT3,47013.15,20088.5,655,2.18,2870,9.57,1583,5.28,5225.68,1800.0,5968,19.89,13.62,19.79,52.55,14.04,14.03,52.27,52.29
+Aug 2005,PAY_2,BILL_AMT2,PAY_AMT2,49179.08,21200.0,669,2.23,2506,8.35,1940,6.47,5921.16,2009.0,5396,17.99,12.61,20.17,52.43,14.79,14.7,55.79,56.03
+Sep 2005,PAY_0,BILL_AMT1,PAY_AMT1,51223.33,22381.5,590,1.97,2008,6.69,2115,7.05,5663.58,2100.0,5249,17.5,9.2,18.95,49.12,22.73,10.43,50.29,69.55

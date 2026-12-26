@@ -1,0 +1,61 @@
+{
+  "phase": "04",
+  "project": "CodeAlpha_CreditScoringModel",
+  "dataset_name": "Default of Credit Card Clients",
+  "dataset_uci_id": 350,
+  "dataset_doi": "10.24432/C55S3H",
+  "dataset_license": "CC BY 4.0",
+  "input_raw_csv": "data/raw/default_of_credit_card_clients.csv",
+  "expected_raw_sha256": "45BCF4DF62FF2E237A74EB155CABFB4BBBC171219A0637DAEF44FDAD07503DD0",
+  "input_validated_csv": "data/processed/credit_card_clients_validated.csv",
+  "expected_validated_sha256": "53AA6200256BE217C95EF227731905CB563907988D6E5B2C7D4647CDD88FE997",
+  "output_dir": "data/processed/phase_04",
+  "random_state": 42,
+  "split": {
+    "strategy": "stratified_two_stage",
+    "train_size": 0.70,
+    "validation_size": 0.15,
+    "test_size": 0.15
+  },
+  "identifier_column": "ID",
+  "target_column": "default_payment_next_month",
+  "fairness_audit_columns": ["SEX", "EDUCATION", "MARRIAGE", "AGE"],
+  "primary_raw_columns": [
+    "LIMIT_BAL",
+    "PAY_0", "PAY_2", "PAY_3", "PAY_4", "PAY_5", "PAY_6",
+    "BILL_AMT1", "BILL_AMT2", "BILL_AMT3", "BILL_AMT4", "BILL_AMT5", "BILL_AMT6",
+    "PAY_AMT1", "PAY_AMT2", "PAY_AMT3", "PAY_AMT4", "PAY_AMT5", "PAY_AMT6"
+  ],
+  "chronological_month_mapping": {
+    "Apr 2005": {"pay_status": "PAY_6", "bill_amt": "BILL_AMT6", "pay_amt": "PAY_AMT6"},
+    "May 2005": {"pay_status": "PAY_5", "bill_amt": "BILL_AMT5", "pay_amt": "PAY_AMT5"},
+    "Jun 2005": {"pay_status": "PAY_4", "bill_amt": "BILL_AMT4", "pay_amt": "PAY_AMT4"},
+    "Jul 2005": {"pay_status": "PAY_3", "bill_amt": "BILL_AMT3", "pay_amt": "PAY_AMT3"},
+    "Aug 2005": {"pay_status": "PAY_2", "bill_amt": "BILL_AMT2", "pay_amt": "PAY_AMT2"},
+    "Sep 2005": {"pay_status": "PAY_0", "bill_amt": "BILL_AMT1", "pay_amt": "PAY_AMT1"}
+  },
+  "feature_engineering": {
+    "enabled_in_phase_04_exports": true,
+    "engineered_feature_count": 24,
+    "rejected_candidates": ["total_bill_amt", "total_pay_amt", "avg_pay_status"]
+  },
+  "pipelines": {
+    "logistic_regression": {
+      "pay_status_encoding": "onehot",
+      "onehot_handle_unknown": "ignore",
+      "skewed_monetary_transform": "signed_log1p",
+      "ratio_upper_clip_quantile_train_only": 0.99,
+      "clipped_ratio_columns": ["lagged_pay_to_bill_mean", "total_pay_to_bill_ratio"],
+      "scaler": "StandardScaler",
+      "numeric_imputer": "median",
+      "categorical_imputer": "most_frequent"
+    },
+    "tree_based": {
+      "pay_status_encoding": "ordinal_int",
+      "scaler": "none",
+      "ratio_clipping": false,
+      "numeric_imputer": "median",
+      "categorical_imputer": "most_frequent"
+    }
+  }
+}

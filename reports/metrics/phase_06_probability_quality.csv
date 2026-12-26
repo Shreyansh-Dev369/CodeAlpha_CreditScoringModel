@@ -1,0 +1,7 @@
+experiment_id,model_name,class_weight_mode,val_base_rate,brier_score,mean,std,min,p05,median,p95,max
+P06-01-logreg-opt-unweighted,"LogisticRegression (opt, unweighted)",none,0.2211,0.137728,0.2202,0.1982,0.0276,0.0592,0.1355,0.7148,0.9096
+P06-02-logreg-opt-balanced,"LogisticRegression (opt, balanced)",balanced,0.2211,0.183738,0.4293,0.2224,0.0898,0.1732,0.3578,0.9031,0.985
+P06-03-dtree-opt-unweighted,"DecisionTree (opt, unweighted)",none,0.2211,0.141799,0.221,0.209,0.0181,0.0381,0.1496,0.7284,0.8957
+P06-04-dtree-opt-balanced,"DecisionTree (opt, balanced)",balanced,0.2211,0.190441,0.4197,0.2482,0.0215,0.1291,0.3586,0.9054,0.9924
+P06-05-rf-opt-unweighted,"RandomForest (opt, unweighted)",none,0.2211,0.135763,0.2201,0.1947,0.0466,0.0549,0.1441,0.7048,0.8399
+P06-06-rf-opt-balanced,"RandomForest (opt, balanced)",balanced,0.2211,0.179921,0.4243,0.2196,0.1418,0.1638,0.3632,0.889,0.9447

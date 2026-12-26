@@ -1,0 +1,26 @@
+original_raw_name,standardized_name,human_readable_name,feature_group,data_type,description,observed_min,observed_max,unique_values,missing_count,in_primary_model_features,reserved_for_fairness_audit,is_identifier,is_target
+ID,ID,Account Identifier,Identifier,int64,"Unique row identifier (1-30,000); excluded.",1.0,30000.0,30000,0,False,False,True,False
+X1,LIMIT_BAL,Credit Limit (NT$),Credit Information,int64,Total given credit including individual and family/supplementary credit (NT$).,10000.0,1000000.0,81,0,True,False,False,False
+X2,SEX,Sex (Demographic),Demographic (Fairness Audit),int64,"1 = male, 2 = female. Excluded from primary model; audit only.",1.0,2.0,2,0,False,True,False,False
+X3,EDUCATION,Education Level (Demographic),Demographic (Fairness Audit),int64,"1 = grad school, 2 = university, 3 = high school, 4 = others; 0/5/6 undocumented.",0.0,6.0,7,0,False,True,False,False
+X4,MARRIAGE,Marital Status (Demographic),Demographic (Fairness Audit),int64,"1 = married, 2 = single, 3 = others; 0 undocumented.",0.0,3.0,4,0,False,True,False,False
+X5,AGE,Age in Years (Demographic),Demographic (Fairness Audit),int64,Client age in years. Excluded from primary model; audit only.,21.0,79.0,56,0,False,True,False,False
+X6,PAY_0,Repayment Status (Sep 2005),Repayment Status,int64,Repayment status code in Sep 2005 (PAY_1 absent in UCI naming); -2 & 0 undocumented.,-2.0,8.0,11,0,True,False,False,False
+X7,PAY_2,Repayment Status (Aug 2005),Repayment Status,int64,Repayment status code in Aug 2005; -2 & 0 omitted from UCI brief summary.,-2.0,8.0,11,0,True,False,False,False
+X8,PAY_3,Repayment Status (Jul 2005),Repayment Status,int64,Repayment status code in Jul 2005; -2 & 0 omitted from UCI brief summary.,-2.0,8.0,11,0,True,False,False,False
+X9,PAY_4,Repayment Status (Jun 2005),Repayment Status,int64,Repayment status code in Jun 2005; -2 & 0 omitted from UCI brief summary.,-2.0,8.0,11,0,True,False,False,False
+X10,PAY_5,Repayment Status (May 2005),Repayment Status,int64,Repayment status code in May 2005; -2 & 0 omitted from UCI brief summary.,-2.0,8.0,10,0,True,False,False,False
+X11,PAY_6,Repayment Status (Apr 2005),Repayment Status,int64,Repayment status code in Apr 2005; -2 & 0 omitted from UCI brief summary.,-2.0,8.0,10,0,True,False,False,False
+X12,BILL_AMT1,"Bill Statement (Sep 2005, NT$)",Bill Statement Amounts,int64,Amount of bill statement in Sep 2005 (NT$); negative values possible.,-165580.0,964511.0,22723,0,True,False,False,False
+X13,BILL_AMT2,"Bill Statement (Aug 2005, NT$)",Bill Statement Amounts,int64,Amount of bill statement in Aug 2005 (NT$); negative values possible.,-69777.0,983931.0,22346,0,True,False,False,False
+X14,BILL_AMT3,"Bill Statement (Jul 2005, NT$)",Bill Statement Amounts,int64,Amount of bill statement in Jul 2005 (NT$); negative values possible.,-157264.0,1664089.0,22026,0,True,False,False,False
+X15,BILL_AMT4,"Bill Statement (Jun 2005, NT$)",Bill Statement Amounts,int64,Amount of bill statement in Jun 2005 (NT$); negative values possible.,-170000.0,891586.0,21548,0,True,False,False,False
+X16,BILL_AMT5,"Bill Statement (May 2005, NT$)",Bill Statement Amounts,int64,Amount of bill statement in May 2005 (NT$); negative values possible.,-81334.0,927171.0,21010,0,True,False,False,False
+X17,BILL_AMT6,"Bill Statement (Apr 2005, NT$)",Bill Statement Amounts,int64,Amount of bill statement in Apr 2005 (NT$); negative values possible.,-339603.0,961664.0,20604,0,True,False,False,False
+X18,PAY_AMT1,"Previous Payment (Sep 2005, NT$)",Previous Payment Amounts,int64,"Amount paid in Sep 2005 (NT$), corresponding to prior statement cycle.",0.0,873552.0,7943,0,True,False,False,False
+X19,PAY_AMT2,"Previous Payment (Aug 2005, NT$)",Previous Payment Amounts,int64,Amount paid in Aug 2005 (NT$).,0.0,1684259.0,7899,0,True,False,False,False
+X20,PAY_AMT3,"Previous Payment (Jul 2005, NT$)",Previous Payment Amounts,int64,Amount paid in Jul 2005 (NT$).,0.0,896040.0,7518,0,True,False,False,False
+X21,PAY_AMT4,"Previous Payment (Jun 2005, NT$)",Previous Payment Amounts,int64,Amount paid in Jun 2005 (NT$).,0.0,621000.0,6937,0,True,False,False,False
+X22,PAY_AMT5,"Previous Payment (May 2005, NT$)",Previous Payment Amounts,int64,Amount paid in May 2005 (NT$).,0.0,426529.0,6897,0,True,False,False,False
+X23,PAY_AMT6,"Previous Payment (Apr 2005, NT$)",Previous Payment Amounts,int64,Amount paid in Apr 2005 (NT$).,0.0,528666.0,6939,0,True,False,False,False
+Y,default_payment_next_month,Default Next Month (Target),Target,int64,"Binary indicator: 1 = default next month, 0 = no default (raw CSV: Y).",0.0,1.0,2,0,False,False,False,True

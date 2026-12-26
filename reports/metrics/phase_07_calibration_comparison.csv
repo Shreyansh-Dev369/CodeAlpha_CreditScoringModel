@@ -1,0 +1,4 @@
+calibration_method,val_base_rate,mean_predicted_prob,brier_score,log_loss,ece_10_quantile,roc_auc,pr_auc
+none_raw,0.221111,0.220092,0.135763,0.431103,0.016632,0.779392,0.557666
+sigmoid,0.221111,0.219788,0.135884,0.431191,0.017847,0.779653,0.55774
+isotonic,0.221111,0.219897,0.135642,0.43014,0.017865,0.779371,0.555539

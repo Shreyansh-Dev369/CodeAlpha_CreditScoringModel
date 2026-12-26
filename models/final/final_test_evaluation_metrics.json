@@ -1,0 +1,134 @@
+{
+  "phase": "07",
+  "evaluated_at_utc": "2026-12-25T12:22:12.425648+00:00",
+  "model_version": "1.0.0",
+  "selected_experiment_id": "P06-05-rf-opt-unweighted",
+  "calibration_method": "none_raw",
+  "frozen_threshold": 0.29,
+  "artifact_sha256": "B7E1E3991338C201EC8D18240B0DD9AAD6DFC40408450D31E5FB678308C85DBB",
+  "test_row_count": 4500,
+  "test_positive_count": 996,
+  "test_base_rate": 0.221333,
+  "test_mean_predicted_prob": 0.221027,
+  "test_ece_10_quantile": 0.009998,
+  "test_log_loss": 0.429121,
+  "test_metrics_at_frozen_threshold": {
+    "threshold": 0.29,
+    "n_samples": 4500,
+    "actual_positive_count": 996,
+    "predicted_positive_count": 1059,
+    "predicted_positive_rate": 0.235333,
+    "accuracy": 0.788222,
+    "precision": 0.520302,
+    "recall": 0.553213,
+    "f1": 0.536253,
+    "roc_auc": 0.781298,
+    "pr_auc": 0.557566,
+    "specificity": 0.855023,
+    "balanced_accuracy": 0.704118,
+    "mcc": 0.399514,
+    "brier_score": 0.134768,
+    "tn": 2996,
+    "fp": 508,
+    "fn": 445,
+    "tp": 551
+  },
+  "test_metrics_at_reference_0_50": {
+    "threshold": 0.5,
+    "n_samples": 4500,
+    "actual_positive_count": 996,
+    "predicted_positive_count": 525,
+    "predicted_positive_rate": 0.116667,
+    "accuracy": 0.818,
+    "precision": 0.668571,
+    "recall": 0.35241,
+    "f1": 0.461538,
+    "roc_auc": 0.781298,
+    "pr_auc": 0.557566,
+    "specificity": 0.950342,
+    "balanced_accuracy": 0.651376,
+    "mcc": 0.391517,
+    "brier_score": 0.134768,
+    "tn": 3330,
+    "fp": 174,
+    "fn": 645,
+    "tp": 351
+  },
+  "bootstrap_95_ci_at_frozen_threshold": {
+    "accuracy": {
+      "ci_low": 0.77755,
+      "ci_high": 0.8
+    },
+    "precision": {
+      "ci_low": 0.497577,
+      "ci_high": 0.546202
+    },
+    "recall": {
+      "ci_low": 0.523067,
+      "ci_high": 0.583358
+    },
+    "f1": {
+      "ci_low": 0.512179,
+      "ci_high": 0.560468
+    },
+    "roc_auc": {
+      "ci_low": 0.764833,
+      "ci_high": 0.797557
+    },
+    "pr_auc": {
+      "ci_low": 0.528174,
+      "ci_high": 0.587325
+    },
+    "specificity": {
+      "ci_low": 0.843607,
+      "ci_high": 0.867295
+    },
+    "balanced_accuracy": {
+      "ci_low": 0.687831,
+      "ci_high": 0.720395
+    },
+    "mcc": {
+      "ci_low": 0.368766,
+      "ci_high": 0.431122
+    },
+    "brier_score": {
+      "ci_low": 0.129925,
+      "ci_high": 0.139346
+    }
+  },
+  "bootstrap_resamples": 2000,
+  "classification_report_dict": {
+    "No Default (0)": {
+      "precision": 0.8706771287416448,
+      "recall": 0.8550228310502284,
+      "f1-score": 0.8627789776817855,
+      "support": 3504.0
+    },
+    "Default (1)": {
+      "precision": 0.5203021718602455,
+      "recall": 0.5532128514056225,
+      "f1-score": 0.5362530413625304,
+      "support": 996.0
+    },
+    "accuracy": 0.7882222222222223,
+    "macro avg": {
+      "precision": 0.6954896503009451,
+      "recall": 0.7041178412279254,
+      "f1-score": 0.699516009522158,
+      "support": 4500.0
+    },
+    "weighted avg": {
+      "precision": 0.7931274716185618,
+      "recall": 0.7882222222222223,
+      "f1-score": 0.790507903776457,
+      "support": 4500.0
+    }
+  },
+  "saved_figures": [
+    "D:\\ML-01\\CodeAlpha_CreditScoringModel\\reports\\figures\\phase_07\\final_test_confusion_matrix.png",
+    "D:\\ML-01\\CodeAlpha_CreditScoringModel\\reports\\figures\\phase_07\\final_test_roc_curve.png",
+    "D:\\ML-01\\CodeAlpha_CreditScoringModel\\reports\\figures\\phase_07\\final_test_pr_curve.png",
+    "D:\\ML-01\\CodeAlpha_CreditScoringModel\\reports\\figures\\phase_07\\final_test_calibration_curve.png",
+    "D:\\ML-01\\CodeAlpha_CreditScoringModel\\reports\\figures\\phase_07\\generalization_cv_val_test.png"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "frozen": true,
+  "frozen_at_utc": "2026-12-25T12:21:32.523350+00:00",
+  "model_version": "1.0.0",
+  "selected_experiment_id": "P06-05-rf-opt-unweighted",
+  "model_name": "RandomForest (opt, unweighted)",
+  "family": "random_forest",
+  "best_params": {
+    "random_state": 42,
+    "n_jobs": -1,
+    "n_estimators": 300,
+    "min_samples_split": 40,
+    "min_samples_leaf": 20,
+    "max_features": 0.4,
+    "max_depth": 6,
+    "criterion": "entropy",
+    "class_weight": null,
+    "bootstrap": true
+  },
+  "calibration_method": "none_raw",
+  "calibration_rationale": "Retained uncalibrated model ('none_raw', Brier=0.135763): neither sigmoid nor isotonic achieved >= 0.0005 Brier improvement on validation while keeping ROC-AUC drop <= 0.0050. Avoids extra wrapper complexity.",
+  "selected_threshold": 0.29,
+  "random_state": 42,
+  "cv_n_splits": 5,
+  "artifact_filename": "final_credit_scoring_pipeline.joblib",
+  "artifact_sha256": "B7E1E3991338C201EC8D18240B0DD9AAD6DFC40408450D31E5FB678308C85DBB",
+  "artifact_size_bytes": 1126002,
+  "selection_rationale": "Selected P06-05-rf-opt-unweighted (RandomForest, 300 trees, depth=6, min_samples_leaf=20, max_features=0.4, entropy) strictly using CV & validation: highest validation PR-AUC (0.5577), tied-highest ROC-AUC (0.7794), lowest Brier (0.1358, mean p=0.2201 vs 0.2211 base rate), highest precision (0.6629), tight generalization (+0.0323 ROC-AUC / +0.0518 PR-AUC gap), and compact 1.08 MB size. Preferred over balanced RF (worse Brier 0.1799) and L1 LogReg (0.5302 PR-AUC; kept as secondary interpretable benchmark)."
+}

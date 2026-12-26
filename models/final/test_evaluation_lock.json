@@ -1,0 +1,8 @@
+{
+  "locked": true,
+  "evaluated_at_utc": "2026-12-25T12:22:12.425648+00:00",
+  "artifact_sha256": "B7E1E3991338C201EC8D18240B0DD9AAD6DFC40408450D31E5FB678308C85DBB",
+  "frozen_threshold": 0.29,
+  "test_row_count": 4500,
+  "note": "One-shot final test evaluation completed. Do not tune or re-run on X_test."
+}
