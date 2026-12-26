@@ -23,21 +23,21 @@ Credit risk analysis benefits from **calm quantitative clarity** rather than dec
 
 | Token | Value | Role | Notes / Contrast |
 | --- | --- | --- | --- |
-| `--crs-canvas` | `#F4F5F7` | Page background | Quiet cool archival neutral |
+| `--crs-canvas` | `#F4F6F9` | Page background | Quiet cool archival neutral |
 | `--crs-surface` | `#FFFFFF` | Elevated sheets, tables, forms, charts | Crisp reading plane |
-| `--crs-subtle` | `#ECEFF3` | Table headers, secondary callouts | Tonal separation without heavy borders |
-| `--crs-border` | `#DCE1E7` | Hairline rules & grid dividers | Primary structural divider |
-| `--crs-border-strong` | `#B7C0CC` | Header rule, table header underline | Higher emphasis rule |
-| `--crs-ink` | `#121821` | Headings & primary figures | `> 16:1` on `#FFFFFF` |
-| `--crs-ink-2` | `#434D5B` | Body prose & table cells | `> 7.8:1` on `#FFFFFF` |
-| `--crs-ink-muted` | `#5E6877` | Captions, axis labels, helper text | `> 5.2:1` on `#FFFFFF` (AA pass) |
-| `--crs-accent` | `#163A5F` | Primary actions, active nav, model curves | Deep quantitative slate-navy (`> 11:1`) |
-| `--crs-accent-hover` | `#0E2740` | Primary button hover state | Clear interaction cue |
-| `--crs-accent-soft` | `#EBF0F6` | Active navigation rail fill | Restrained selection state |
-| `--crs-accent-2` | `#2B6B7A` | Secondary comparison chart series | Steel teal, distinct from navy |
-| `--crs-low` / `-bg` / `-border` | `#1D5E47` / `#E9F4EF` / `#B6D8C9` | Lower estimated risk & positive buckets | Muted forest green |
-| `--crs-high` / `-bg` / `-border` | `#9E3326` / `#FAECEB` / `#E3BCB7` | Higher estimated risk, FPR, validation errors | Restrained oxblood/terracotta |
-| `--crs-caution` / `-bg` / `-border` | `#7D530E` / `#FAF3E3` / `#E5D2A7` | Scope notices, small-sample flags | Muted ochre |
+| `--crs-subtle` | `#EDF1F5` | Table headers, secondary callouts | Tonal separation without heavy borders |
+| `--crs-border` | `#DCE2EA` | Hairline rules & grid dividers | Primary structural divider |
+| `--crs-border-strong` | `#B8C3D1` | Header rule, table header underline | Higher emphasis rule |
+| `--crs-ink` | `#0F172A` | Headings & primary figures | `> 17:1` on `#FFFFFF` |
+| `--crs-ink-2` | `#3B4758` | Body prose & table cells | `> 9:1` on `#FFFFFF` |
+| `--crs-ink-muted` | `#596577` | Captions, axis labels, helper text | `> 5.8:1` on `#FFFFFF` (AA pass) |
+| `--crs-accent` | `#143A5E` | Primary actions, active nav, model curves | Deep quantitative slate-navy (`> 11:1`) |
+| `--crs-accent-hover` | `#0D2842` | Primary button hover state | Clear interaction cue |
+| `--crs-accent-soft` | `#EBF1F7` | Active navigation rail fill | Restrained selection state |
+| `--crs-accent-2` | `#246E7D` | Secondary comparison chart series | Steel teal, distinct from navy |
+| `--crs-low` / `-bg` / `-border` | `#185C45` / `#E8F4EF` / `#B4D8C8` | Lower estimated risk & positive buckets | Muted forest green |
+| `--crs-high` / `-bg` / `-border` | `#A03025` / `#FBEEEC` / `#E6BCB6` | Higher estimated risk, FPR, validation errors | Restrained oxblood/terracotta |
+| `--crs-caution` / `-bg` / `-border` | `#82550A` / `#FBF4E4` / `#E7D1A2` | Scope notices, small-sample flags | Muted ochre |
 
 ### Typography Scale
 
@@ -78,16 +78,18 @@ All dynamic strings are escaped with `html.escape()` before rendering.
 
 ---
 
-## 4. Visualization Standards (`src/app/charts.py`)
+## 4. Visualization Standards (`src/app/interactive_widgets.py` & `src/app/interactive_analytics.py`)
 
-Every chart shares `CHART_TOKENS` from `design_tokens.py` (`#FFFFFF` background, `#E5E9EF` gridlines, zero top/right spines, `dpi=160`, sentence-case titles, explicit axis units, legends below charts where needed):
+Every interactive SVG/HTML widget shares `shared_widget_base_css()` from `design_tokens.py`, uses zero external JavaScript or font CDN calls (clean system fallback offline), escapes all strings safely via `safe_json_for_script()` and `esc()`, and renders inside auto-sizing `st.iframe(..., width="stretch", height="content")` containers so responsive layouts never clip vertically on desktop, tablet, or mobile:
 
-1. **Probability gauge:** Low/high semantic bands separated by dashed frozen `t* = 29%` line and exact estimate dot marker.
-2. **Saabas local drivers:** Plain-language labels with entered feature value, diverging terracotta/forest bars, percentage-point scale, and direct numeric labels.
-3. **Threshold trade-off explorer:** Interactive read-only validation curve (Precision, Recall, F1 vs. `t`) comparing frozen `t*` against an inspected cutoff.
-4. **Baseline vs. optimized dumbbell plot:** ROC-AUC and PR-AUC gains from Phase 05 to Phase 06.
+1. **Probability gauge:** Low/high semantic bands separated by frozen `t* = 29%` marker; probability readout sits clearly below the needle hub so the needle never intersects text.
+2. **Saabas local drivers:** Diverging bars and reconciled step-waterfall views with an explicit `"Other features"` residual bar so `Root prior + sum(all bars) == Final estimate`.
+3. **Threshold trade-off explorer:** Interactive read-only validation sweep deriving `n_neg` / `n_pos` dynamically from confusion counts (zero hardcoded totals).
+4. **Baseline vs. optimized & ablation:** Dot plots clearly disclose zoomed axes; the `Feature ablation` bar chart starts at `0.00` to avoid distorting bar proportions.
 5. **Individual & grouped permutation importance:** Horizontal bars with ±1 SD error bars highlighting top drivers and sibling masking.
-6. **Subgroup fairness panels:** Two-panel Observed vs. Predicted rates and FPR vs. Recall with exact **95% Wilson CI** whiskers and small-sample `*` markers.
+6. **Subgroup fairness panels:** Dynamic y/x scaling (`maxPct` accommodates upper 95% Wilson CI bounds without clipping), clean tick intervals, dynamic metric-specific subtitles, and a synchronized native Streamlit `Test / Validation` selector shared by both chart and table.
+
+*(Static Phase 07 locked Matplotlib diagnostic PNGs remain displayed inside tabbed views on Model Insights.)*
 
 ---
 

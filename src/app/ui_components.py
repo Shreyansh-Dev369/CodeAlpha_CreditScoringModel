@@ -7,7 +7,6 @@ from collections.abc import Sequence
 from typing import Literal
 
 import streamlit as st
-import streamlit.components.v1 as components
 
 from src.app.design_tokens import build_stylesheet
 
@@ -28,9 +27,16 @@ def inject_design_system() -> None:
     st.html(build_stylesheet())
 
 
-def render_html_widget(html_doc: str, *, height: int, scrolling: bool = False) -> None:
-    """Render a self-contained interactive HTML/SVG/JS widget cleanly without scrollbar clutter."""
-    components.html(html_doc, height=height, scrolling=scrolling)
+def render_html_widget(
+    html_doc: str,
+    *,
+    height: int | None = None,
+    scrolling: bool = False,
+    alt: str | None = None,
+) -> None:
+    """Render a self-contained HTML/SVG/JS widget sized dynamically to its content height."""
+    _ = (height, scrolling)
+    st.iframe(html_doc, width="stretch", height="content", alt=alt)
 
 
 def render_sidebar_brand(title: str, subtitle: str) -> None:
@@ -231,12 +237,18 @@ def render_data_table(
         body_rows.append(f"<tr>{''.join(tds)}</tr>")
 
     cap_html = f'<div class="crs-table-caption">{html.escape(caption)}</div>' if caption else ""
+    hint_html = (
+        '<div class="crs-table-scroll-hint">Swipe table horizontally to view all columns →</div>'
+        if len(headers) >= 4
+        else ""
+    )
     st.markdown(
         '<div class="crs-table-wrap">'
         '<table class="crs-table">'
         f"<thead><tr>{th_html}</tr></thead>"
         f"<tbody>{''.join(body_rows)}</tbody>"
         "</table></div>"
+        f"{hint_html}"
         f"{cap_html}",
         unsafe_allow_html=True,
     )

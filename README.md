@@ -28,8 +28,8 @@ An educational, reproducible, leakage-safe machine learning project built for th
 - **Baseline & optimized model comparison:** Evaluated `DummyClassifier` (`most_frequent`, `prior`), `LogisticRegression`, `DecisionTreeClassifier`, and `RandomForestClassifier` (unweighted & `class_weight="balanced"`) with 5-fold train-only stratified CV and feature-set ablation (`raw_19`, `engineered_43`, `core_33`).
 - **Calibration check & threshold freezing:** Compared uncalibrated (`none_raw`), Platt (`sigmoid`), and `isotonic` calibration via 5-fold train-CV; selected validation F1-optimal threshold `t* = 0.29` (plus `2:1 / 3:1 / 5:1` hypothetical cost sensitivity context) before a single lock-guarded untouched test evaluation (`test_evaluation_lock.json`).
 - **Explainability & Responsible AI:** Permutation importance, grouped permutation importance (`8` families), entropy MDI, exact pure-NumPy Saabas tree-path decomposition (`max_additivity_error = 9.99e-16`), read-only demographic fairness audit with 95% Wilson CIs, 20-section Model Card, and Responsible Use Guide.
-- **Interactive Streamlit application (`app.py` — Credit Risk Studio):** 6 pages (`Overview`, `Credit Assessment` with a guided 5-tab workflow, `Model Insights` with a read-only threshold explorer, `Explainability`, `Fairness & Responsible AI`, and `About the Project`) built on a custom three-layer token design system ([docs/design_system.md](docs/design_system.md)), unified Matplotlib charts, strict zero-clipping input validation, SHA-256 verified artifact loading, synthetic non-personal presets, live Saabas explanations, and zero database/auth/PII storage.
-- **Automated QA & CI:** `64` Pytest tests, Ruff lint (`0` issues), Mypy static type checking (`0` issues across `64` files), and a GitHub Actions workflow (`.github/workflows/ci.yml`).
+- **Interactive Streamlit application (`app.py` — Credit Risk Studio):** 6 pages (`Overview`, `Credit Assessment` with a reactive 5-tab workflow and live validation/reset, `Model Insights` with a read-only threshold explorer, `Explainability`, `Fairness & Responsible AI` with synced Validation/Test splits, and `About the Project`) built on a custom three-layer token design system ([docs/design_system.md](docs/design_system.md)), auto-sizing `st.iframe` interactive SVG/HTML widgets, strict zero-clipping input validation, SHA-256 verified artifact loading, synthetic non-personal presets, live Saabas explanations with residual reconciliation, and zero database/auth/PII storage.
+- **Automated QA & CI:** Pytest unit/AppTest suite, Ruff lint (`0` issues), Mypy static type checking (`0` issues), and a GitHub Actions workflow (`.github/workflows/ci.yml`).
 
 ---
 
@@ -111,6 +111,7 @@ flowchart TD
 
 - **Test Confusion Matrix (`n = 4,500`, `t* = 0.29`):** `TN = 2,996`, `FP = 508`, `FN = 445`, `TP = 551` (`996` actual defaults, `22.13%` base rate).
 - **Important Interpretation:** At `t* = 0.29`, `44.7%` of actual test defaults are still missed (`FNR = 0.4468`) and `14.5%` of non-defaults are flagged (`FPR = 0.1450`).
+- **Threshold comparison note:** Train 5-fold CV F1 (`0.4815`) is reported at the default `t = 0.50` cutoff; apples-to-apples F1 at `t = 0.50` is `0.4815` (CV) → `0.4596` (Val) → `0.4615` (Test). Moving `t` from `0.50` to `0.29` on validation accounts for the jump to `0.5363` on test.
 
 | Final Test ROC Curve | Final Test Confusion Matrix |
 | :---: | :---: |
@@ -171,7 +172,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-*(Note: On Windows systems with low free space on `C:`, redirect `TMP`, `TEMP`, `MPLCONFIGDIR`, and `PIP_CACHE_DIR` inside `.tmp\` / `.pip_cache\` on your data drive before running commands.)*
+*(Note: On Windows systems with low free space on `C:` or constrained virtual memory, redirect `TMP`, `TEMP`, `MPLCONFIGDIR`, and `PIP_CACHE_DIR` inside `.tmp\` / `.pip_cache\` and set `OPENBLAS_NUM_THREADS=1`, `OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1` before running commands.)*
 
 ---
 
@@ -201,8 +202,8 @@ pytest
 
 Latest local verification (Windows, Python `3.14.6`):
 - **`ruff check .`:** `All checks passed!` (`0` issues)
-- **`mypy src app.py tests`:** `Success: no issues found in 64 source files`
-- **`pytest --basetemp=.tmp\pytest`:** **`64 passed, 7 warnings`** (`1` sklearn `1.10` `FutureWarning` for preserved Phase 05 `LogisticRegression(C=1.0)` + `6` upstream Seaborn/Matplotlib deprecation warnings in Phase 03 plot tests).
+- **`mypy src app.py tests`:** `Success: no issues found in 65 source files`
+- **Focused App/Validation/Loader/UI `pytest`:** `20 passed` (`test_input_validation.py`, `test_model_loader.py`, `test_prediction_service.py`, `test_streamlit_app.py`) — `66` total tests collected across repository (full suite may require `OPENBLAS_NUM_THREADS=1` and adequate free memory on low-RAM hosts).
 
 ---
 
@@ -234,7 +235,7 @@ CodeAlpha_CreditScoringModel/
 │   ├── experiments/              # Experiment tracking utilities
 │   ├── explainability/           # Permutation, grouped permutation & exact Saabas
 │   ├── fairness/                 # Read-only group fairness audit & Wilson CIs
-│   ├── app/                      # Design tokens, charts, loader, validation, inference & UI
+│   ├── app/                      # Design tokens, interactive SVG widgets, loader, validation, inference & UI
 │   └── utils/                    # Joblib persistence helpers
 ├── models/
 │   ├── final/                    # Tracked frozen bundle (.joblib), schema, configs & test lock
@@ -253,7 +254,7 @@ CodeAlpha_CreditScoringModel/
 
 - **Not for real lending:** Built strictly for educational demonstration on 2005 Taiwanese credit-card records (NT\$). Does not model income, debt-to-income, bureau history, LGD/EAD, or macroeconomic shocks.
 - **Persistent proxy disparities & error rates:** Substantial false positives (`14.5%` FPR) and false negatives (`44.7%` FNR) remain; `EDUCATION` (`DPR = 0.72`) and `AGE_BAND` (`EOD = 10.2 pp`) disparities persist despite excluding demographic attributes.
-- **Privacy & artifact safety:** The local Streamlit app has **no** database, authentication, file uploads, or input logging. Model deserialization via `joblib.load()` is preceded by SHA-256 verification against `final_model_config.json`; never load untrusted `.joblib` files.
+- **Privacy & artifact safety:** The local Streamlit app has **no** database, authentication, file uploads, external JS/font CDN calls, or input logging. Model deserialization via `joblib.load()` is preceded by SHA-256 verification against `final_model_config.json`; never load untrusted `.joblib` files.
 - **Read more:** [Responsible AI Assessment](reports/responsible_ai/responsible_ai_assessment.md), [Responsible Use Guide](reports/responsible_ai/responsible_use_guide.md), [Model Card](reports/model_card.md), and [Phase 10 Master Audit Report](reports/phase_10_master_audit_report.md).
 
 ---

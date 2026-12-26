@@ -10,7 +10,7 @@ import json
 from collections.abc import Sequence
 from typing import Any
 
-from src.app.design_tokens import GOOGLE_FONTS_LINK, shared_widget_base_css
+from src.app.design_tokens import shared_widget_base_css
 
 
 def safe_json_for_script(obj: Any) -> str:
@@ -31,7 +31,6 @@ def wrap_widget_doc(body_html: str, extra_css: str, script_js: str) -> str:
     return (
         "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-        f"{GOOGLE_FONTS_LINK}"
         f"<style>{base_css}\n{extra_css}</style></head><body>"
         f"{body_html}"
         "<div id='crs-tip' class='crs-tip' role='tooltip' aria-hidden='true'></div>"
@@ -44,11 +43,12 @@ def wrap_widget_doc(body_html: str, extra_css: str, script_js: str) -> str:
         "function showTip(ev,html){if(!tipEl)return;tipEl.innerHTML=html;"
         "tipEl.classList.add('show');tipEl.setAttribute('aria-hidden','false');"
         "moveTip(ev);}"
-        "function moveTip(ev){if(!tipEl)return;const pad=12;"
+        "function moveTip(ev){if(!tipEl)return;const pad=10;"
         "const w=tipEl.offsetWidth||180,h=tipEl.offsetHeight||60;"
-        "let x=ev.clientX+pad,y=ev.clientY-h/2;"
+        "let x=ev.clientX+pad,y=ev.clientY-h-10;"
         "if(x+w>window.innerWidth-6)x=Math.max(6,ev.clientX-w-pad);"
-        "if(y<6)y=6;if(y+h>window.innerHeight-6)y=Math.max(6,window.innerHeight-h-6);"
+        "if(y<6)y=Math.min(window.innerHeight-h-6,ev.clientY+12);"
+        "if(y<6)y=6;"
         "tipEl.style.left=x+'px';tipEl.style.top=y+'px';}"
         "function hideTip(){if(!tipEl)return;tipEl.classList.remove('show');"
         "tipEl.setAttribute('aria-hidden','true');}"
@@ -58,14 +58,16 @@ def wrap_widget_doc(body_html: str, extra_css: str, script_js: str) -> str:
         "el.addEventListener('mouseenter',e=>showTip(e,t));"
         "el.addEventListener('mousemove',moveTip);"
         "el.addEventListener('mouseleave',hideTip);});}"
+        "function fmtNum(v,dec){return Number(v).toLocaleString('en-US',"
+        "{minimumFractionDigits:dec,maximumFractionDigits:dec});}"
         "function animCount(el,target,dec,suffix,dur){"
         "if(REDUCED||!window.requestAnimationFrame){"
-        "el.textContent=target.toFixed(dec)+suffix;return;}"
+        "el.textContent=fmtNum(target,dec)+suffix;return;}"
         "const start=parseFloat(el.dataset.val||'0')||0;const t0=performance.now();"
         "el.dataset.val=String(target);"
         "function step(now){const p=Math.min(1,(now-t0)/(dur||620));"
         "const e=1-Math.pow(1-p,3);const v=start+(target-start)*e;"
-        "el.textContent=v.toFixed(dec)+suffix;"
+        "el.textContent=fmtNum(v,dec)+suffix;"
         "if(p<1)requestAnimationFrame(step);}"
         "requestAnimationFrame(step);}"
         f"{script_js}"
@@ -166,7 +168,10 @@ def build_overview_simulator_html(
   transition: width 520ms var(--crs-ease), background-color 260ms ease; }
 .drv-val { text-align: right; color: var(--crs-ink); font-weight: 500; }
 @media (max-width: 660px) {
-  .sim-wrap { grid-template-columns: 1fr; }
+  .sim-wrap { grid-template-columns: 1fr; padding: 14px; }
+  .drv-stats { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
+  .drv-row { grid-template-columns: 1fr 56px; gap: 3px 8px; }
+  .drv-lbl { grid-column: 1 / -1; white-space: normal; }
 }
 """
     body = """
@@ -553,7 +558,7 @@ def build_risk_gauge_html(
 """
     body = """
 <div class='crs-card rg-wrap crs-anim-rise'>
-  <svg class='rg-svg' viewBox='0 0 280 156' role='img'
+  <svg class='rg-svg' viewBox='0 0 280 186' role='img'
        aria-label='Animated probability versus threshold gauge'>
     <path id='rg-low' fill='none' stroke='#D7ECE3' stroke-width='18'/>
     <path id='rg-high' fill='none' stroke='#F6DBD7' stroke-width='18'/>
@@ -566,10 +571,12 @@ def build_risk_gauge_html(
       <circle cx='140' cy='134' r='6' fill='#0F172A'/>
       <circle cx='140' cy='134' r='2.5' fill='#FFFFFF'/>
     </g>
-    <text id='rg-pct' x='140' y='110' font-size='18' font-weight='700'
+    <text id='rg-pct' x='140' y='168' font-size='22' font-weight='700'
           fill='#0F172A' text-anchor='middle' class='tnum'>0.00%</text>
-    <text x='28' y='151' font-size='9.5' fill='#596577' text-anchor='middle'>0%</text>
-    <text x='252' y='151' font-size='9.5' fill='#596577' text-anchor='middle'>100%</text>
+    <text x='140' y='182' font-size='9.5' fill='#596577'
+          text-anchor='middle'>Estimated probability</text>
+    <text x='28' y='152' font-size='9.5' fill='#596577' text-anchor='middle'>0%</text>
+    <text x='252' y='152' font-size='9.5' fill='#596577' text-anchor='middle'>100%</text>
   </svg>
   <div class='rg-track-box'>
     <div style='display:flex;justify-content:space-between;align-items:center;gap:8px'>
@@ -650,14 +657,19 @@ def build_saabas_waterfall_html(
     base_value: float,
     predicted_prob: float,
     title: str = "Local feature contributions (exact Saabas path decomposition)",
+    other_count: int = 0,
 ) -> str:
-    """Interactive Waterfall / Diverging bar toggle chart with human-formatted tooltips."""
+    """Interactive Waterfall / Diverging bar toggle chart with residual reconciliation."""
+    shown_sum = sum(float(d.get("c", 0.0)) for d in drivers)
+    residual = (float(predicted_prob) - float(base_value)) - shown_sum
     data_json = safe_json_for_script(
         {
             "drivers": list(drivers),
             "base": base_value,
             "pred": predicted_prob,
             "title": title,
+            "residual": residual,
+            "otherCount": other_count,
         }
     )
     css = """
@@ -706,24 +718,34 @@ document.querySelectorAll('#wf-mode button').forEach(b=>{{
 }});
 function draw(){{
   const items=[...D.drivers];
+  if(Math.abs(D.residual)>=0.0005){{
+    const oLbl=D.otherCount>0
+      ?('Other features ('+D.otherCount+')')
+      :'Other remaining features';
+    items.push({{label:oLbl,val:'Combined residual',c:D.residual,isOther:true}});
+  }}
   if(!items.length){{
     svg.innerHTML="<text x='380' y='120' text-anchor='middle' fill='#596577'"
       +" font-size='12'>No non-zero feature contributions available.</text>";
     return;
   }}
-  const rowH=27, topPad=22, botPad=30, leftW=255, rightW=72;
+  const rowH=28, topPad=22, botPad=30, leftW=255, rightW=74;
   const chartW=760-leftW-rightW;
+  const ordered=items.sort((a,b)=>{{
+    if(!!a.isOther!==!!b.isOther)return a.isOther?1:-1;
+    return mode==='waterfall'?(Math.abs(b.c)-Math.abs(a.c)):(b.c-a.c);
+  }});
   const rows=mode==='waterfall'
     ?[{{label:'Root prior (training avg)',val:'',c:D.base,isAnchor:true}},
-      ...items.sort((a,b)=>Math.abs(b.c)-Math.abs(a.c)),
+      ...ordered,
       {{label:'Final estimate',val:'',c:D.pred,isEnd:true}}]
-    :items.sort((a,b)=>b.c-a.c);
+    :ordered;
   const H=topPad+rows.length*rowH+botPad;
   svg.setAttribute('viewBox','0 0 760 '+H);
   let out='';
   const tips=[];
   if(mode==='diverging'){{
-    const maxA=Math.max(0.04,...rows.map(r=>Math.abs(r.c)))*1.16;
+    const maxA=Math.max(0.04,...rows.map(r=>Math.abs(r.c)))*1.18;
     const x0=leftW+chartW/2;
     [-maxA*0.75,-maxA*0.375,0,maxA*0.375,maxA*0.75].forEach(t=>{{
       const x=x0+(t/maxA)*(chartW/2);
@@ -736,49 +758,56 @@ function draw(){{
       const y=topPad+i*rowH+rowH/2;
       const w=Math.max(2,Math.abs(r.c)/maxA*(chartW/2));
       const x=r.c>=0?x0:x0-w;
-      const col=r.c>=0?'#A03025':'#185C45';
+      const col=r.isOther?'#98A4B5':(r.c>=0?'#A03025':'#185C45');
+      const txtCol=r.isOther?'#3B4758':col;
       const ti=tips.length;
       tips.push("<strong>"+esc(r.label)+"</strong><br>Input: "+esc(r.val)
         +"<br>Shift: "+(r.c>=0?'+':'')+(r.c*100).toFixed(2)+" pp");
       out+="<g class='wf-row' data-ti='"+ti+"' style='cursor:pointer'>";
       out+="<rect x='0' y='"+(topPad+i*rowH)+"' width='760' height='"+rowH
         +"' fill='transparent'/>";
-      out+="<text x='"+(leftW-10)+"' y='"+(y+3.5)+"' font-size='10.8' fill='#0F172A'"
+      out+="<text x='"+(leftW-10)+"' y='"+(y+3.5)+"' font-size='11' fill='#0F172A'"
         +" text-anchor='end'>"+esc(r.label.length>28?r.label.slice(0,27)+'…':r.label)+"</text>";
       out+="<rect class='wf-bar' x='"+x+"' y='"+(y-8.5)+"' width='"+w+"' height='17'"
         +" rx='2.5' fill='"+col+"' opacity='0.9'/>";
       const tx=r.c>=0?x+w+6:x-6;
-      out+="<text x='"+tx+"' y='"+(y+3.5)+"' font-size='9.8' font-weight='600' fill='"+col
+      out+="<text x='"+tx+"' y='"+(y+3.5)+"' font-size='10' font-weight='600' fill='"+txtCol
         +"' text-anchor='"+(r.c>=0?'start':'end')+"'>"+(r.c>=0?'+':'')
         +(r.c*100).toFixed(1)+" pp</text>";
       out+="</g>";
     }});
   }} else {{
     let cum=D.base;
-    const pts=[cum];
+    const pts=[0, cum];
     rows.forEach(r=>{{if(!r.isAnchor&&!r.isEnd){{cum+=r.c;pts.push(cum);}}}});
     pts.push(D.pred);
+    const minV=Math.min(0,...pts);
     const maxV=Math.max(0.4,...pts,D.pred,D.base)*1.12;
-    [0,0.25,0.5,0.75,1].filter(t=>t<=maxV+0.05).forEach(t=>{{
-      const x=leftW+(t/maxV)*chartW;
+    const span=Math.max(0.1,maxV-minV);
+    const xOf=v=>leftW+((v-minV)/span)*chartW;
+    const step=maxV>0.6?0.25:0.2;
+    for(let t=Math.ceil(minV/step)*step;t<=maxV+0.001;t+=step){{
+      const x=xOf(t);
       out+="<line x1='"+x+"' y1='"+topPad+"' x2='"+x+"' y2='"+(H-botPad)
-        +"' stroke='#E5EAF0' stroke-width='0.8'/>";
+        +"' stroke='"+(Math.abs(t)<1e-6?'#0F172A':'#E5EAF0')+"' stroke-width='0.8'/>";
       out+="<text x='"+x+"' y='"+(H-10)+"' font-size='9.5' fill='#596577' text-anchor='middle'>"
         +Math.round(t*100)+"%</text>";
-    }});
+    }}
     let run=D.base;
     rows.forEach((r,i)=>{{
       const y=topPad+i*rowH+rowH/2;
-      let x,w,col,txt,tip;
+      let x,w,col,txtCol,txt,tip;
       if(r.isAnchor||r.isEnd){{
-        x=leftW;w=Math.max(2,(r.c/maxV)*chartW);col=r.isEnd?'#143A5E':'#98A4B5';
+        x=xOf(0);w=Math.max(2,Math.abs(xOf(r.c)-xOf(0)));
+        col=r.isEnd?'#143A5E':'#98A4B5';txtCol=col;
         txt=(r.c*100).toFixed(1)+'%';
         tip="<strong>"+esc(r.label)+"</strong><br>Probability: "+txt;
       }} else {{
-        const next=Math.max(0,run+r.c);
-        x=leftW+(Math.min(run,next)/maxV)*chartW;
-        w=Math.max(2,Math.abs(next-run)/maxV*chartW);
-        col=r.c>=0?'#A03025':'#185C45';
+        const next=run+r.c;
+        x=xOf(Math.min(run,next));
+        w=Math.max(2,Math.abs(xOf(next)-xOf(run)));
+        col=r.isOther?'#98A4B5':(r.c>=0?'#A03025':'#185C45');
+        txtCol=r.isOther?'#3B4758':col;
         txt=(r.c>=0?'+':'')+(r.c*100).toFixed(1)+' pp';
         tip="<strong>"+esc(r.label)+"</strong><br>Input: "+esc(r.val)
           +"<br>Shift: "+txt+"<br>Running total: "+(next*100).toFixed(2)+"%";
@@ -789,13 +818,13 @@ function draw(){{
       out+="<g class='wf-row' data-ti='"+ti+"' style='cursor:pointer'>";
       out+="<rect x='0' y='"+(topPad+i*rowH)+"' width='760' height='"+rowH
         +"' fill='transparent'/>";
-      out+="<text x='"+(leftW-10)+"' y='"+(y+3.5)+"' font-size='10.8'"
+      out+="<text x='"+(leftW-10)+"' y='"+(y+3.5)+"' font-size='11'"
         +" font-weight='"+((r.isAnchor||r.isEnd)?'600':'400')+"' fill='#0F172A'"
         +" text-anchor='end'>"+esc(r.label.length>28?r.label.slice(0,27)+'…':r.label)+"</text>";
       out+="<rect class='wf-bar' x='"+x+"' y='"+(y-8.5)+"' width='"+w+"' height='17'"
         +" rx='2.5' fill='"+col+"' opacity='0.9'/>";
-      out+="<text x='"+(x+w+6)+"' y='"+(y+3.5)+"' font-size='9.8' font-weight='600'"
-        +" fill='"+col+"'>"+txt+"</text>";
+      out+="<text x='"+(x+w+6)+"' y='"+(y+3.5)+"' font-size='10' font-weight='600'"
+        +" fill='"+txtCol+"'>"+txt+"</text>";
       out+="</g>";
     }});
   }}
@@ -829,6 +858,10 @@ def build_scenario_benchmark_html(
 .bm-thr { position: absolute; top: -4px; bottom: -4px; width: 1.5px;
   background: var(--crs-accent); }
 .bm-val { font-size: 12px; font-weight: 600; text-align: right; color: var(--crs-ink); }
+@media (max-width: 500px) {
+  .bm-row { grid-template-columns: 1fr 54px; gap: 4px 8px; }
+  .bm-lbl { grid-column: 1 / -1; }
+}
 """
     body = """
 <div class='crs-card bm-card crs-anim-rise'>

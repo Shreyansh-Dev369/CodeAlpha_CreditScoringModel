@@ -116,7 +116,7 @@ def shared_widget_base_css() -> str:
 * {{ box-sizing: border-box; }}
 html, body {{
   margin: 0;
-  padding: 2px 1px;
+  padding: 2px 2px 10px 2px;
   background: transparent;
   color: var(--crs-ink);
   font-family: var(--crs-font-sans);
@@ -1090,10 +1090,21 @@ def build_stylesheet() -> str:
   }}
 
   /* Seamless iframe widget spacing (zero boxed borders / scrollbars) */
-  iframe[title*="streamlit"] {{
+  iframe[title*="streamlit"],
+  iframe[data-testid="stIFrame"],
+  div[data-testid="stIFrame"] iframe {{
     border: none !important;
     display: block;
     width: 100% !important;
+    background: transparent !important;
+  }}
+
+  /* Mobile horizontal-scroll hint for wide semantic tables */
+  .crs-table-scroll-hint {{
+    display: none;
+    font-size: 0.72rem;
+    color: var(--crs-ink-muted);
+    margin: 0.2rem 0 0.25rem 0;
   }}
 
   /* Expander polish */
@@ -1165,8 +1176,13 @@ def build_stylesheet() -> str:
     .crs-flow {{ grid-template-columns: 1fr; }}
     .crs-report-shell {{ padding: 0.95rem 1rem; }}
     div[data-testid="stForm"] {{ padding: 0.85rem 0.9rem; }}
+    .crs-table-scroll-hint {{ display: block; }}
+    button[data-baseweb="tab"] {{
+      font-size: 0.78rem !important;
+      padding: 0.45rem 0.56rem !important;
+    }}
   }}
 </style>
 """
     compact = "\n".join(line.strip() for line in raw_css.splitlines() if line.strip())
-    return f"{GOOGLE_FONTS_LINK}\n{compact}"
+    return compact

@@ -93,11 +93,11 @@ def build_threshold_simulator_html(
 <div class='crs-card ts-card crs-anim-rise'>
   <div class='ts-top'>
     <div>
-      <div class='ts-title'>Interactive validation threshold &amp; confusion-matrix simulator</div>
-      <div class='ts-sub'>Runs client-side at 60fps on verified Phase 07 sweep
-        (n = 4,500) — read-only, does not alter frozen t* = 0.29</div>
+      <div class='ts-title'>Interactive validation threshold &amp; confusion-matrix explorer</div>
+      <div class='ts-sub'>Validation set (n = 4,500) — read-only exploration;
+        frozen t* remains unchanged</div>
     </div>
-    <span class='crs-pill-tag'>91 cutoffs loaded</span>
+    <span class='crs-pill-tag'>Validation sweep</span>
   </div>
   <div id='ts-presets' class='ts-presets' aria-label='Threshold scenario presets'></div>
   <div class='ts-slider-row'>
@@ -127,12 +127,12 @@ def build_threshold_simulator_html(
         <div></div>
         <div class='cm-hdr'>Pred: 0 (Lower)</div>
         <div class='cm-hdr'>Pred: 1 (Higher)</div>
-        <div class='cm-rhdr'>Actual 0<br>(n=3,505)</div>
+        <div id='cm-act0' class='cm-rhdr'>Actual 0</div>
         <div id='cm-tn' class='cm-cell'><div class='cm-num tnum'>0</div>
           <div class='cm-tag' style='color:#185C45'>TN</div><div class='cm-pct'></div></div>
         <div id='cm-fp' class='cm-cell'><div class='cm-num tnum'>0</div>
           <div class='cm-tag' style='color:#A03025'>FP</div><div class='cm-pct'></div></div>
-        <div class='cm-rhdr'>Actual 1<br>(n=995)</div>
+        <div id='cm-act1' class='cm-rhdr'>Actual 1</div>
         <div id='cm-fn' class='cm-cell'><div class='cm-num tnum'>0</div>
           <div class='cm-tag' style='color:#82550A'>FN (missed)</div>
           <div class='cm-pct'></div></div>
@@ -249,15 +249,19 @@ function setT(val){{
     c.querySelector('.cm-num').textContent=cnt.toLocaleString();
     c.querySelector('.cm-pct').textContent=pct;
   }};
-  const tnA=0.06+0.24*(r.tn/3505), fpA=0.05+0.28*(r.fp/3505),
-    fnA=0.05+0.28*(r.fn/995), tpA=0.06+0.26*(r.tp/995);
-  setCell('cm-tn',r.tn,'Spec '+((r.tn/3505)*100).toFixed(1)+'%',
+  const nNeg=Math.max(1,r.tn+r.fp);
+  const nPos=Math.max(1,r.fn+r.tp);
+  document.getElementById('cm-act0').innerHTML='Actual 0<br>(n='+nNeg.toLocaleString()+')';
+  document.getElementById('cm-act1').innerHTML='Actual 1<br>(n='+nPos.toLocaleString()+')';
+  const tnA=0.06+0.24*(r.tn/nNeg), fpA=0.05+0.28*(r.fp/nNeg),
+    fnA=0.05+0.28*(r.fn/nPos), tpA=0.06+0.26*(r.tp/nPos);
+  setCell('cm-tn',r.tn,'Spec '+((r.tn/nNeg)*100).toFixed(1)+'%',
     'rgba(24,92,69,'+tnA.toFixed(2)+')');
-  setCell('cm-fp',r.fp,'FPR '+((r.fp/3505)*100).toFixed(1)+'%',
+  setCell('cm-fp',r.fp,'FPR '+((r.fp/nNeg)*100).toFixed(1)+'%',
     'rgba(160,48,37,'+fpA.toFixed(2)+')');
-  setCell('cm-fn',r.fn,'FNR '+((r.fn/995)*100).toFixed(1)+'%',
+  setCell('cm-fn',r.fn,'FNR '+((r.fn/nPos)*100).toFixed(1)+'%',
     'rgba(130,85,10,'+fnA.toFixed(2)+')');
-  setCell('cm-tp',r.tp,'TPR '+((r.tp/995)*100).toFixed(1)+'%',
+  setCell('cm-tp',r.tp,'TPR '+((r.tp/nPos)*100).toFixed(1)+'%',
     'rgba(20,58,94,'+tpA.toFixed(2)+')');
   document.getElementById('cost-bars').innerHTML=
     [['FN:FP 2:1',r.c2,maxC2,'#246E7D'],['FN:FP 3:1',r.c3,maxC3,'#143A5E'],
@@ -334,15 +338,15 @@ function draw(){{
     const rows=D.ablation;
     const H=topP+rows.length*rowH+botP;
     svg.setAttribute('viewBox','0 0 760 '+H);
-    const minV=0.50, maxV=0.57;
+    const minV=0.0, maxV=0.65;
     document.getElementById('mc-title').textContent=
       'Feature-set ablation (validation PR-AUC)';
     document.getElementById('mc-sub').textContent=
-      'Comparing raw_19, core_33, and engineered_43 across families';
-    [0.50,0.52,0.54,0.56].forEach(t=>{{
+      'Zero-based bar axis comparing raw_19, core_33, and engineered_43';
+    [0.0,0.20,0.40,0.60].forEach(t=>{{
       const x=leftW+(t-minV)/(maxV-minV)*cW;
       out+="<line x1='"+x+"' y1='"+topP+"' x2='"+x+"' y2='"+(H-botP)
-        +"' stroke='#E5EAF0' stroke-width='0.8'/>";
+        +"' stroke='"+(t===0?'#B8C3D1':'#E5EAF0')+"' stroke-width='0.8'/>";
       out+="<text x='"+x+"' y='"+(H-8)+"' font-size='9.5' fill='#596577'"
         +" text-anchor='middle'>"+t.toFixed(2)+"</text>";
     }});
@@ -380,7 +384,7 @@ function draw(){{
     svg.setAttribute('viewBox','0 0 760 '+H);
     document.getElementById('mc-title').textContent='Baseline → Optimized · '+ttl;
     document.getElementById('mc-sub').textContent=
-      'Hover any row for exact baseline, optimized value, and change';
+      'Dot plot (zoomed axis) — hover any row for exact baseline, optimized value, and change';
     for(let k=0;k<=4;k++){{
       const v=minV+(maxV-minV)*(k/4);
       const x=leftW+(k/4)*cW;
@@ -455,6 +459,10 @@ def build_grouped_masking_html(groups: Sequence[dict[str, Any]]) -> str:
 .gm-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
 .gm-tag { font-size: 10.5px; padding: 2px 7px; background: var(--crs-surface);
   border: 1px solid var(--crs-border); border-radius: 3px; color: var(--crs-ink); }
+@media (max-width: 520px) {
+  .gm-row { grid-template-columns: 1fr 58px; gap: 4px 8px; }
+  .gm-lbl { grid-column: 1 / -1; }
+}
 """
     body = """
 <div class='crs-card gm-card crs-anim-rise'>
@@ -618,15 +626,24 @@ def build_fairness_explorer_html(
     groups: Sequence[dict[str, Any]],
     *,
     attribute: str,
+    split_label: str = "Test (n = 4,500)",
+    active_split: str | None = None,
 ) -> str:
-    """Zero-collision horizontal two-panel subgroup explorer with exact 95% Wilson CIs."""
-    data_json = safe_json_for_script({"groups": list(groups), "attr": attribute})
+    """Horizontal two-panel subgroup explorer with dynamic axes and exact 95% Wilson CIs."""
+    data_json = safe_json_for_script(
+        {
+            "groups": list(groups),
+            "attr": attribute,
+            "splitLabel": split_label,
+            "activeSplit": active_split or "test",
+        }
+    )
     css = """
-.fe-card { padding: 13px 16px; }
-.fe-head { display: flex; justify-content: space-between; align-items: center;
+.fe-card { padding: 13px 16px 14px 16px; }
+.fe-head { display: flex; justify-content: space-between; align-items: flex-start;
   flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
 .fe-title { font-size: 12.5px; font-weight: 600; color: var(--crs-ink); }
-.fe-sub { font-size: 10.8px; color: var(--crs-ink-muted); }
+.fe-sub { font-size: 10.8px; color: var(--crs-ink-muted); margin-top: 2px; line-height: 1.4; }
 .fe-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .fe-pan { background: var(--crs-canvas); border: 1px solid var(--crs-border);
   border-radius: 5px; padding: 10px 12px; }
@@ -644,13 +661,10 @@ def build_fairness_explorer_html(
   <div class='fe-head'>
     <div>
       <div id='fe-title' class='fe-title'></div>
-      <div class='fe-sub'>Horizontal layout prevents label collisions; whiskers show exact
-        95% Wilson confidence intervals (* = small sample, excluded from disparity spans)</div>
+      <div class='fe-sub'>Whiskers show exact 95% Wilson confidence intervals
+        (* = small sample, excluded from disparity spans)</div>
     </div>
-    <div id='fe-split' class='crs-seg' role='tablist'>
-      <button type='button' role='tab' class='active' data-s='test'>Test (n=4,500)</button>
-      <button type='button' role='tab' data-s='validation'>Validation (n=4,500)</button>
-    </div>
+    <span id='fe-badge' class='crs-pill-tag'></span>
   </div>
   <div class='fe-panels'>
     <div class='fe-pan'>
@@ -676,39 +690,28 @@ def build_fairness_explorer_html(
 """
     js = f"""
 const D={data_json};
-let split='test';
-document.getElementById('fe-title').textContent=
-  D.attr+' — Subgroup audit explorer (zero-collision horizontal bars)';
-document.querySelectorAll('#fe-split button').forEach(b=>{{
-  b.onclick=()=>{{
-    split=b.dataset.s;
-    document.querySelectorAll('#fe-split button').forEach(x=>{{
-      x.classList.toggle('active',x===b);
-      x.setAttribute('aria-selected',x===b?'true':'false');
-    }});
-    draw();
-  }};
-}});
-function renderPanel(svgId,rows,k1,l1,h1,c1,n1,k2,l2,h2,c2,n2,maxPct){{
+document.getElementById('fe-title').textContent=D.attr+' — Subgroup default & error rates';
+document.getElementById('fe-badge').textContent=D.splitLabel;
+function renderPanel(svgId,rows,k1,l1,h1,c1,n1,k2,l2,h2,c2,n2,maxPct,stepPct){{
   const svg=document.getElementById(svgId);
-  const leftW=130,rightW=18,topP=6,botP=22,rowH=34;
+  const leftW=126,rightW=18,topP=8,botP=24,rowH=36;
   const W=390, cW=W-leftW-rightW, H=topP+rows.length*rowH+botP;
   svg.setAttribute('viewBox','0 0 '+W+' '+H);
   let out='';
   const tips=[];
-  [0,0.25,0.5,0.75,1].forEach(f=>{{
-    const v=maxPct*f, x=leftW+f*cW;
+  for(let v=0;v<=maxPct+0.001;v+=stepPct){{
+    const x=leftW+(v/maxPct)*cW;
     out+="<line x1='"+x+"' y1='"+topP+"' x2='"+x+"' y2='"+(H-botP)
       +"' stroke='#E2E8F0' stroke-width='0.8'/>";
-    out+="<text x='"+x+"' y='"+(H-6)+"' font-size='9' fill='#596577'"
+    out+="<text x='"+x+"' y='"+(H-6)+"' font-size='9.2' fill='#596577'"
       +" text-anchor='middle'>"+Math.round(v)+"%</text>";
-  }});
+  }}
   rows.forEach((r,i)=>{{
     const cy=topP+i*rowH+rowH/2;
     const v1=r[k1], v2=r[k2];
     const lbl=(r.short+(r.small?' *':''));
     const ti=tips.length;
-    tips.push("<strong>"+esc(r.group)+" ("+split+")</strong><br>n = "+r.n.toLocaleString()
+    tips.push("<strong>"+esc(r.group)+" ("+esc(r.split)+")</strong><br>n = "+r.n.toLocaleString()
       +" ("+r.pos+" pos / "+r.neg+" neg)"+(r.small?" · <em>Small sample</em>":"")
       +"<br>"+n1+": "+(v1==null?'N/A':(v1*100).toFixed(1)+'% ['+(r[l1]*100).toFixed(1)
         +'–'+(r[h1]*100).toFixed(1)+'%]')
@@ -716,9 +719,9 @@ function renderPanel(svgId,rows,k1,l1,h1,c1,n1,k2,l2,h2,c2,n2,maxPct){{
         +'–'+(r[h2]*100).toFixed(1)+'%]'));
     out+="<g class='fe-row' data-ti='"+ti+"' style='cursor:pointer'>";
     out+="<rect x='0' y='"+(topP+i*rowH)+"' width='"+W+"' height='"+rowH+"' fill='transparent'/>";
-    out+="<text x='"+(leftW-8)+"' y='"+(cy-1)+"' font-size='9.8' font-weight='600'"
+    out+="<text x='"+(leftW-8)+"' y='"+(cy-1)+"' font-size='10' font-weight='600'"
       +" fill='#0F172A' text-anchor='end'>"+esc(lbl)+"</text>";
-    out+="<text x='"+(leftW-8)+"' y='"+(cy+10)+"' font-size='8.6' fill='#596577'"
+    out+="<text x='"+(leftW-8)+"' y='"+(cy+10.5)+"' font-size='8.8' fill='#596577'"
       +" text-anchor='end'>n="+r.n.toLocaleString()+"</text>";
     if(v1!=null){{
       const w1=Math.max(1.5,Math.min(cW,(v1*100/maxPct)*cW));
@@ -744,13 +747,22 @@ function renderPanel(svgId,rows,k1,l1,h1,c1,n1,k2,l2,h2,c2,n2,maxPct){{
   bindTips(svg,tips);
 }}
 function draw(){{
-  const rows=D.groups.filter(g=>g.split===split&&!g.absent);
+  const rows=D.groups.filter(g=>g.split===D.activeSplit&&!g.absent);
+  const rawMax=Math.max(
+    0.35,
+    ...rows.flatMap(r=>[
+      r.prev||0, r.prev!=null?(r.prev_hi||0):0,
+      r.ppr||0, r.ppr!=null?(r.ppr_hi||0):0
+    ])
+  )*100;
+  const maxPct=Math.min(100,Math.max(40,Math.ceil(rawMax/20)*20));
+  const stepPct=maxPct<=40?10:(maxPct<=80?20:25);
   renderPanel('fe-svg-1',rows,
     'prev','prev_lo','prev_hi','#98A4B5','Observed',
-    'ppr','ppr_lo','ppr_hi','#143A5E','Predicted',50);
+    'ppr','ppr_lo','ppr_hi','#143A5E','Predicted',maxPct,stepPct);
   renderPanel('fe-svg-2',rows,
     'fpr','fpr_lo','fpr_hi','#A03025','FPR',
-    'tpr','tpr_lo','tpr_hi','#246E7D','Recall/TPR',100);
+    'tpr','tpr_lo','tpr_hi','#246E7D','Recall/TPR',100,25);
 }}
 draw();
 """
@@ -772,8 +784,7 @@ def build_disparity_chart_html(disp_rows: Sequence[dict[str, Any]]) -> str:
   <div class='dp-head'>
     <div>
       <div id='dp-title' class='dp-title'>Subgroup disparity comparison (test vs. val)</div>
-      <div style='font-size:10.5px;color:var(--crs-ink-muted)'>
-        Powered groups only; 0.80 DPR line is contextual, not a legal pass/fail cutoff</div>
+      <div id='dp-sub' style='font-size:10.5px;color:var(--crs-ink-muted)'></div>
     </div>
     <div id='dp-tabs' class='crs-seg' role='tablist'>
       <button type='button' role='tab' class='active' data-k='dpr'>DPR (1.0 ideal)</button>
@@ -785,6 +796,16 @@ def build_disparity_chart_html(disp_rows: Sequence[dict[str, Any]]) -> str:
   </div>
   <svg id='dp-svg' class='dp-svg' viewBox='0 0 760 175' role='img'
        aria-label='Subgroup disparity comparison across demographic attributes'></svg>
+  <div style='display:flex;gap:14px;flex-wrap:wrap;font-size:10px;
+       color:var(--crs-ink-muted);margin-top:6px'>
+    <span><i style='display:inline-block;width:9px;height:9px;background:#143A5E;
+      border-radius:2px;margin-right:4px;vertical-align:middle'></i>Test</span>
+    <span><i style='display:inline-block;width:9px;height:9px;background:#A03025;
+      border-radius:2px;margin-right:4px;vertical-align:middle'></i>Test (DPR &lt; 0.80 or
+      gap &gt;= 0.06 emphasis)</span>
+    <span><i style='display:inline-block;width:9px;height:9px;background:#98A4B5;
+      border-radius:2px;margin-right:4px;vertical-align:middle'></i>Validation</span>
+  </div>
 </div>
 """
     js = f"""
@@ -804,13 +825,20 @@ document.querySelectorAll('#dp-tabs button').forEach(b=>{{
 function draw(){{
   const attrs=['EDUCATION','AGE_BAND','SEX','MARRIAGE'];
   const cfg={{
-    dpr:['Demographic Parity Ratio (min / max flag rate)',1.05,0.80],
-    dpd:['Demographic Parity Difference (max − min flag rate)',0.12,null],
-    eod:['Equal Opportunity Difference (max − min recall)',0.13,null],
-    fpr:['False Positive Rate gap (max − min FPR)',0.10,null],
-    cal:['Calibration gap range (mean p − obs. rate)',0.08,null]
+    dpr:['Demographic Parity Ratio (min / max flag rate)',1.05,0.80,
+      'Powered groups only · 0.80 reference is contextual (adverse flag-rate ratio, '
+      +'not legal pass/fail).'],
+    dpd:['Demographic Parity Difference (max − min flag rate)',0.12,null,
+      'Powered groups only · 0.00 = identical flagging rates across groups.'],
+    eod:['Equal Opportunity Difference (max − min recall)',0.13,null,
+      'Powered groups only · 0.00 = equal true-default detection (TPR) across groups.'],
+    fpr:['False Positive Rate gap (max − min FPR)',0.10,null,
+      'Powered groups only · 0.00 = equal false-alarm rates among non-defaults.'],
+    cal:['Calibration gap range (mean p − obs. rate)',0.08,null,
+      'Powered groups only · 0.00 = uniform probability calibration across groups.']
   }}[key];
   document.getElementById('dp-title').textContent=cfg[0];
+  document.getElementById('dp-sub').textContent=cfg[3];
   const maxV=cfg[1], ref=cfg[2];
   const leftW=118,rightW=106,topP=16,botP=24,rowH=34;
   const cW=760-leftW-rightW, H=topP+attrs.length*rowH+botP;

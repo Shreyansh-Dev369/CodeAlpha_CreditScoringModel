@@ -53,23 +53,43 @@ def test_streamlit_prediction_workflow_valid_and_invalid() -> None:
     at = AppTest.from_file(APP_FILE, default_timeout=30).run()
     at.radio[0].set_value("Credit Assessment").run()
     assert not at.exception
+    # Initial dropdown matches pre-filled Example A
+    assert at.selectbox[0].value == "Synthetic Example A — Active, On-Time Profile"
 
     # Default valid profile submission -> renders Assessment report & probability
-    at.button[0].click().run()
+    run_btn = next(b for b in at.button if b.label == "Run risk assessment")
+    run_btn.click().run()
     assert not at.exception
     assert any("Assessment report" in m.value for m in at.markdown)
-    assert any("Threshold-based classification" in m.value for m in at.markdown)
+    assert any("6.59%" in m.value for m in at.markdown)
 
-    # Synthetic Example B preset -> higher estimated default risk
+    # Modify LIMIT_BAL directly -> stale-input notice appears immediately
+    at.number_input[0].set_value(500_000.0).run()
+    assert not at.exception
+    assert any("Inputs changed:" in m.value for m in at.markdown)
+
+    # Switch to Example B after dirty edit -> clears stale report & submits 60,000 cleanly (65.85%)
     at.selectbox[0].set_value("Synthetic Example B — Recent & Prior Delays").run()
-    at.button[0].click().run()
+    assert at.number_input[0].value == 60_000.0
+    assert not any("Assessment report" in m.value for m in at.markdown)
+    run_btn = next(b for b in at.button if b.label == "Run risk assessment")
+    run_btn.click().run()
     assert not at.exception
     assert any("65.85%" in m.value for m in at.markdown)
     assert any("Higher estimated default risk" in m.value for m in at.markdown)
 
+    # Reset button restores Example A & clears previous report
+    reset_btn = next(b for b in at.button if b.label == "Reset inputs")
+    reset_btn.click().run()
+    assert not at.exception
+    assert at.selectbox[0].value == "Synthetic Example A — Active, On-Time Profile"
+    assert at.number_input[0].value == 200_000.0
+    assert not any("Assessment report" in m.value for m in at.markdown)
+
     # Invalid LIMIT_BAL = 0 -> rejected with clean callout error (no stack trace)
-    at.number_input[0].set_value(0.0)
-    at.button[0].click().run()
+    at.number_input[0].set_value(0.0).run()
+    run_btn = next(b for b in at.button if b.label == "Run risk assessment")
+    run_btn.click().run()
     assert not at.exception
     assert any("LIMIT_BAL" in m.value for m in at.markdown)
 
@@ -89,13 +109,69 @@ def test_streamlit_interactive_explorers_work() -> None:
     assert not at.exception
     assert len(at.selectbox) == 1
 
-    # Fairness & Responsible AI attribute selector
+    # Fairness & Responsible AI attribute & synced split selector
     at.radio[0].set_value("Fairness & Responsible AI").run()
     assert not at.exception
     assert len(at.selectbox) == 1
+    assert len(at.radio) == 2
     at.selectbox[0].set_value("AGE_BAND").run()
     assert not at.exception
+    at.radio(key="fairness_split_radio").set_value("validation").run()
+    assert not at.exception
+    assert any("Validation (n = 4,500)" in m.value for m in at.markdown)
     assert any("AGE_BAND" in m.value for m in at.markdown)
+    assert not any(">Vali<" in m.value for m in at.markdown)
+
+
+def test_chart_correctness_and_regression_guards() -> None:
+    # Waterfall reconciles residual & never clamps negative running steps
+    wf_html = build_saabas_waterfall_html(
+        [{"label": "PAY_0", "val": "Code 2", "c": 0.25}],
+        base_value=0.2213,
+        predicted_prob=0.6585,
+        other_count=42,
+    )
+    assert "Other features (" in wf_html
+    assert "Math.max(0,run+r.c)" not in wf_html
+
+    # Gauge keeps readout below needle hub (y=168 vs needle pivot y=134)
+    gauge_html = build_risk_gauge_html(0.6585, 0.29, base_rate=0.2213)
+    assert "y='168'" in gauge_html
+
+    # Threshold simulator derives n_neg/n_pos dynamically (zero hardcoded 3505/995)
+    ts_html = build_threshold_simulator_html(
+        [
+            {
+                "t": 0.29, "prec": 0.54, "rec": 0.55, "f1": 0.54, "fpr": 0.13,
+                "bacc": 0.71, "ppr": 0.23, "tn": 3036, "fp": 469, "fn": 451,
+                "tp": 544, "c2": 304.7, "c3": 404.9, "c5": 605.3,
+            }
+        ],
+        [{"label": "Frozen t*", "t": 0.29}],
+        frozen_threshold=0.29,
+        initial_threshold=0.29,
+    )
+    assert "3505" not in ts_html and "995" not in ts_html
+    assert "r.tn+r.fp" in ts_html and "r.fn+r.tp" in ts_html
+
+    # Feature ablation bar chart starts at 0.0
+    mc_html = build_model_comparison_html([], [])
+    assert "const minV=0.0" in mc_html
+
+    # Fairness explorer computes dynamic maxPct and uses synced split
+    fe_html = build_fairness_explorer_html([], attribute="MARRIAGE", split_label="Test (n = 4,500)")
+    assert "Math.ceil(rawMax/20)*20" in fe_html
+    assert "zero-collision" not in fe_html
+
+    # Disparity chart updates subtitle dynamically per tab
+    dp_html = build_disparity_chart_html([])
+    assert "dp-sub" in dp_html and "0.00 = identical flagging rates" in dp_html
+
+    # KPI count-up uses locale thousands separators
+    kpi_html = build_kpi_ledger_html(
+        [{"label": "Validation sample", "value": 4500, "decimals": 0, "note": "n", "progress": 1.0}]
+    )
+    assert "toLocaleString" in kpi_html
 
 
 def test_interactive_widget_safety_and_formatting() -> None:
